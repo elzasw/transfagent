@@ -1,11 +1,16 @@
-﻿spring:
+﻿# Nastavení připojení k databázi
+spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/transfagent
     username: app
     password: app
 
 aron:
+  # Absolutní cesta k pracovnímu adresáři
+  # Zde jsou umístěny datové soubory a také vstupní adresáře
   workDir: C:\Pyta\ArchivOnline\transfagent.work
+
+  # Cesta ke konfiguračnímu souboru typů
   typesConfig: config/types.yaml
 
 # Parametry přístupu k jádru
