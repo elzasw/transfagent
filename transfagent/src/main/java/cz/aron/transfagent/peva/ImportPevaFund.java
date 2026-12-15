@@ -221,10 +221,9 @@ public class ImportPevaFund implements FundImporter, FundProvider {
 		
 		// fond presunut, znicen, nedohledan nebo odstranen zmenou
 		// (vnejsi DE_52, DE_54, DE_55, vnitrni DE_12, DE_13, DE_23)
-		boolean removedByChange = ifi.isRemovedByChange();
-		if (isRemovedByState(ifi.getState()) || removedByChange) {
+		if (isRemovedByState(ifi.getState()) || ifi.isRemovedByChange()) {
 			processInvalidFund(fund, fundCode, apusrcBuilder, dir, fundXml, institution, ifi.getFundName(),
-					ifi.getPrimarySheetNumberInt(), ifi.getSubSheetNumber(), removedByChange);
+					ifi.getPrimarySheetNumberInt(), ifi.getSubSheetNumber());
 			return true;
 		}
         
@@ -329,13 +328,10 @@ public class ImportPevaFund implements FundImporter, FundProvider {
 	 * @param fundXml path source file
 	 * Existujici fond se oznaci jako smazany a s nim i souvisejici archivni
 	 * popis a archivni pomucky, a to pri odstraneni zmenou i stavem listu NAD.
-	 *
-	 * @param removedByChange fond je odstranen zmenou (viz
-	 *                        ImportPevaFundInfo.isRemovedByChange); dosud
-	 *                        neexistujici fond se pak vytvori jako smazany
+	 * Dosud neexistujici fond se vytvori jako smazany a do AronCore se neposila.
 	 */
 	private void processInvalidFund(Fund fund, String fundCode, ApuSourceBuilder apusrcBuilder, Path dir,
-			Path fundXml, Institution institution, String name, Integer nad, Integer subNad, boolean removedByChange) {
+			Path fundXml, Institution institution, String name, Integer nad, Integer subNad) {
 		// vygeneruji apusource.xml
 		try (var fos = Files.newOutputStream(dir.resolve(StorageService.APUSRC_XML))) {
 			apusrcBuilder.build(fos, new ApuValidator(configurationLoader.getConfig()));
@@ -377,18 +373,11 @@ public class ImportPevaFund implements FundImporter, FundProvider {
 					log.info("Fund not inserted because is not valid, code={}", fundCode);
 				}
 			});
-		} else if (removedByChange) {
-			// fond odstraneny zmenou vytvorim v databazi jako smazany,
-			// aby nebyl publikovan
-			tt.executeWithoutResult(t -> {
-				var created = fundService.createFund(institution, dataDir, dir, apusrcBuilder, fundCode, FUND_SOURCE,
-						name, nad, subNad, 0, 0);
-				created.getApuSource().setDeleted(true);
-				log.info("Fund created as deleted {}", fundCode);
-			});
 		} else {
-			// vytvorim fond v databazi
-			fundService.createFund(institution, dataDir, dir, apusrcBuilder, fundCode, FUND_SOURCE, name, nad, subNad, 0, 0);
+			// fond vyrazeny z evidence (zmenou i stavem listu NAD) vytvorim v databazi
+			// jako smazany, aby nebyl publikovan; AronCore ho nezna, nic se neposila
+			fundService.createDeletedFund(institution, dataDir, dir, apusrcBuilder, fundCode, FUND_SOURCE, name, nad,
+					subNad);
 		}
 	}
 

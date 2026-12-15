@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Sort;
 
+import cz.aron.apux.ApuSourceBuilder;
+import cz.aron.apux._2020.ApuType;
 import cz.aron.transfagent.domain.ApuSource;
 import cz.aron.transfagent.domain.ArchDesc;
 import cz.aron.transfagent.domain.FindingAid;
@@ -114,6 +117,33 @@ public class FundServiceDeleteRelatedTest extends AbstractCommonTest {
 		});
 
 		assertTrue(isDeleted(ids[1]));
+		assertTrue(getQueuedApuSourceIds().isEmpty());
+	}
+
+	/**
+	 * Fond vyrazeny z evidence, ktery dosud neexistoval, se vytvori jako smazany
+	 * a do AronCore se neposila.
+	 */
+	@Test
+	public void testCreateDeletedFund() {
+		var fundUuid = UUID.randomUUID();
+		int apuSourceId = tt.execute(t -> {
+			var institution = new Institution();
+			institution.setApuSource(createApuSource(SourceType.INSTITUTION));
+			institution.setCode(INSTITUTION_CODE);
+			institution.setSource("test");
+			institution.setUuid(UUID.randomUUID());
+			institution = institutionRepository.save(institution);
+
+			var builder = new ApuSourceBuilder();
+			builder.createApu("Fond", ApuType.FUND, fundUuid);
+			var fund = fundService.createDeletedFund(institution, Path.of("data"), Path.of("pevafund-A"), builder,
+					"A", "peva", "Fond", 1, null);
+			return fund.getApuSource().getId();
+		});
+
+		assertTrue(isDeleted(apuSourceId));
+		assertEquals(fundUuid, fundRepository.findByCode("A").getUuid());
 		assertTrue(getQueuedApuSourceIds().isEmpty());
 	}
 

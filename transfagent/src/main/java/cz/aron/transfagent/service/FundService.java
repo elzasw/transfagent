@@ -83,6 +83,41 @@ public class FundService {
 	@Transactional
 	public Fund createFund(Institution institution, Path dataDir, Path origDir, ApuSourceBuilder apusrcBuilder,
 			String fundCode, String source, String name, Integer nad, Integer subNad, int numAttachments, int numDaos) {
+		var fund = insertFund(institution, dataDir, origDir, apusrcBuilder, fundCode, source, name, nad, subNad,
+				numAttachments, numDaos);
+
+		var coreQueue = new CoreQueue();
+		coreQueue.setApuSource(fund.getApuSource());
+		coreQueueRepository.save(coreQueue);
+
+		log.info("Fund created code={}, uuid={}", fundCode, fund.getUuid());
+		return fund;
+	}
+
+	/**
+	 * Vytvori novy fond ve stavu smazany.
+	 *
+	 * Pouziva se pro fond vyrazeny z evidence, ktery dosud neexistoval. Vytvori
+	 * ApuSource (deleted=true) a Fund, do CoreQueue nic nevklada - AronCore fond
+	 * nezna, neni co mazat.
+	 *
+	 * @param institution   Instituce
+	 * @param dataDir       cesta k adresari/zipu s daty
+	 * @param origDir       puvodni cesta k adresari/zipu s daty
+	 * @param apusrcBuilder apu builder
+	 * @param fundCode      kod fondu
+	 */
+	@Transactional
+	public Fund createDeletedFund(Institution institution, Path dataDir, Path origDir, ApuSourceBuilder apusrcBuilder,
+			String fundCode, String source, String name, Integer nad, Integer subNad) {
+		var fund = insertFund(institution, dataDir, origDir, apusrcBuilder, fundCode, source, name, nad, subNad, 0, 0);
+		fund.getApuSource().setDeleted(true);
+		log.info("Fund created as deleted code={}, uuid={}", fundCode, fund.getUuid());
+		return fund;
+	}
+
+	private Fund insertFund(Institution institution, Path dataDir, Path origDir, ApuSourceBuilder apusrcBuilder,
+			String fundCode, String source, String name, Integer nad, Integer subNad, int numAttachments, int numDaos) {
 
 		var fundUuid = apusrcBuilder.getMainApu().getUuid();
 		Validate.notNull(fundUuid, "Fund UUID is null");
@@ -102,14 +137,7 @@ public class FundService {
 		fund.setName(name);
 		fund.setNad(nad);
 		fund.setSubNad(subNad);
-		fund = fundRepository.save(fund);
-
-		var coreQueue = new CoreQueue();
-		coreQueue.setApuSource(apuSource);
-		coreQueueRepository.save(coreQueue);
-
-		log.info("Fund created code={}, uuid={}", fundCode, fundUuid);
-		return fund;
+		return fundRepository.save(fund);
 	}
 
 	/**

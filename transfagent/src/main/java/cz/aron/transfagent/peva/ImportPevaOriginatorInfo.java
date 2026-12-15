@@ -9,6 +9,8 @@ import javax.xml.bind.JAXBException;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.google.common.base.Objects;
+
 import cz.aron.apux.ApuSourceBuilder;
 import cz.aron.apux._2020.ApuType;
 import cz.aron.apux._2020.ItemDateRange;
@@ -86,7 +88,11 @@ public class ImportPevaOriginatorInfo {
 
 	private void importPartyGroup(PartyGroup partyGroup) {
 		var fullName = getFullName(partyGroup.getPreferredName());
+		var indexedName = getIndexedName(partyGroup.getPreferredName());
 		var apu = apusBuilder.createApu(fullName, ApuType.ENTITY, UUID.fromString(partyGroup.getId()));
+		if (indexedName != null && !Objects.equal(indexedName, fullName)) {
+			apu.setIndexedName(indexedName);
+		}		
 		apu.setDesc(partyGroup.getDescription());
 		var part = ApuSourceBuilder.addPart(apu, CoreTypes.PT_AE_INFO);
 		processClassSubclass(part, partyGroup.getOClass().toString(), partyGroup.getSubClass());
@@ -211,6 +217,11 @@ public class ImportPevaOriginatorInfo {
 		}
 		return sb.toString();
 	}
+	
+	private String getIndexedName(PartyGroupName pgn) {
+		return pgn.getPrimaryPart();
+	}
+	
 
 	private String getFullName(PersonName personName) {
 		StringBuilder sb = new StringBuilder();
