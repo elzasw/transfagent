@@ -350,8 +350,9 @@ odstraněny také:
 To platí shodně pro vyřazení na základě stavu listu NAD i pro vyřazení
 přepsanou změnou.
 
-Archivní soubor vyřazený přepsanou změnou, který agent dosud neevidoval,
-se do jádra vůbec neodešle.
+Vyřazený archivní soubor, který agent dosud neevidoval, se do jádra vůbec
+neodešle, ať už je vyřazen na základě stavu listu NAD, nebo přepsanou změnou.
+Agent jej eviduje jako smazaný.
 
 **Dílčí listy**
 
