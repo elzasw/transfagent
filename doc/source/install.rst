@@ -38,6 +38,7 @@ Balíček obsahuje:
  * :file:`config/transfagent.yml.template` - vzorová konfigurace s popisem
    všech sekcí
  * :file:`csc-metrics.json` - profil metrik pro monitorování v CSC
+   (viz :ref:`ta_monitoring`)
  * :file:`doc/` - tato dokumentace
  * :file:`README.txt`, :file:`LICENSE.txt`
 
