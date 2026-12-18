@@ -5,7 +5,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
 		<artifactId>transfagent-parent</artifactId>
-		<groupId>cz.aron</groupId>
+		<groupId>com.lightcomp</groupId>
 		<version>1.0.0-SNAPSHOT</version>
 	</parent>
 	<artifactId>transfagent</artifactId>
@@ -84,7 +84,7 @@
 		</dependency>
 
 		<dependency>
-			<groupId>cz.aron</groupId>
+			<groupId>com.lightcomp</groupId>
 			<artifactId>aron-common</artifactId>
 			<version>${project.version}</version>
 		</dependency>
@@ -305,15 +305,6 @@
 
 	<build>
 		<plugins>
-			<!-- The one published artifact: the executable jar (the parent skips
-			     deployment of every other module). -->
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-deploy-plugin</artifactId>
-				<configuration>
-					<skip>false</skip>
-				</configuration>
-			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
