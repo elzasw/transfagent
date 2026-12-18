@@ -17,6 +17,8 @@ Contents of this bundle
   config/transfagent.yml.template   annotated configuration template
   csc-metrics.json                  metrics profile for the CSC monitoring
                                     (see Monitoring below)
+  doc/                              administrator documentation (in Czech),
+                                    HTML: open doc/index.html
   README.txt                        this file
   LICENSE.txt                       license terms
 
@@ -24,8 +26,9 @@ The bundle does not contain types.yaml, the configuration of the record types.
 It must be identical to the one of the ARON portal the agent publishes to, so
 it is taken from the portal installation (step 4 below).
 
-The administrator documentation (in Czech) is published at
-https://docs.lightcomp.cz/aron, chapter "Transformacni agent".
+The administrator documentation (in Czech) of this version is in doc/; the
+documentation of the current release is published at
+https://docs.lightcomp.cz/aron/transfagent/
 
 
 Requirements
