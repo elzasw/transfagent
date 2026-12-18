@@ -67,7 +67,10 @@ Příklad (vlastníkem bude uživatel **transfagent**):
 ::
 
   createuser -P transfagent
-  createdb -E UTF-8 --locale=cs_CZ.UTF-8 -O transfagent transfagent
+  createdb -E UTF-8 --locale=cs_CZ.UTF-8 -T template0 -O transfagent transfagent
+
+Šablona ``template0`` je nutná: výchozí šablona ``template1`` má obvykle
+locale serveru a PostgreSQL z ní databázi s jiným řazením nevytvoří.
 
 Databázové schéma vytváří a aktualizuje agent sám při spuštění.
 
