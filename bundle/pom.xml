@@ -17,6 +17,14 @@
         release publishes; packaging is pom so the zip is the module's own artifact
         (the aron2, Elza and CAM pattern).</description>
 
+    <properties>
+        <!-- The built HTML documentation (doc/: make html) that goes into the zip
+             as doc/. A release builds in its own checkout (target/checkout), where
+             the documentation the CI built is not, so the release job passes the
+             location: -Dtransfagent.doc.dir=... -->
+        <transfagent.doc.dir>${project.basedir}/../doc/build/html</transfagent.doc.dir>
+    </properties>
+
     <dependencies>
         <!-- The executable fat jar. Transitive dependencies are excluded in the
              assembly descriptor: they are inside the jar already. Optional, so
