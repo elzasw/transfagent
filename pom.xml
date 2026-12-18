@@ -11,7 +11,7 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
-    <groupId>cz.aron</groupId>
+    <groupId>com.lightcomp</groupId>
     <artifactId>transfagent-parent</artifactId>
     <!--
       The version line lives on a release branch (release-1.x for 1.x) and moves
