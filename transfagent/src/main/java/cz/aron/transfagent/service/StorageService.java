@@ -15,6 +15,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import cz.aron.transfagent.monitoring.ImportOutcomes;
+
 @Service
 public class StorageService {
 
@@ -36,12 +38,17 @@ public class StorageService {
 
 	private final Tika tika = new Tika();
 
-	public StorageService(@Value("${aron.workDir}") String workDirStr, @Value("${dao.dir}") String daoFolderStr) {
+	/** Where the moved packages end, for the monitoring gauges. */
+	private final ImportOutcomes importOutcomes;
+
+	public StorageService(@Value("${aron.workDir}") String workDirStr, @Value("${dao.dir}") String daoFolderStr,
+			ImportOutcomes importOutcomes) {
 		this.workDir = Path.of(workDirStr);
 		this.inputPath = workDir.resolve("input");
 		this.dataPath = workDir.resolve("data");
 		this.errorPath = workDir.resolve("error");
 		this.daoPath = Path.of(daoFolderStr);
+		this.importOutcomes = importOutcomes;
 	}
 
 	public Path getInputPath() {
@@ -68,11 +75,15 @@ public class StorageService {
 	 * @throws IOException
 	 */
 	public Path moveToDataDir(Path sourceDir) throws IOException {
-		return moveToDir(dataPath, sourceDir);
+		var moved = moveToDir(dataPath, sourceDir);
+		importOutcomes.accepted();
+		return moved;
 	}
 
 	public Path moveToErrorDir(Path sourceDir) throws IOException {
-		return moveToDir(errorPath, sourceDir);
+		var moved = moveToDir(errorPath, sourceDir);
+		importOutcomes.failed();
+		return moved;
 	}
 	
 	/**
@@ -84,6 +95,7 @@ public class StorageService {
 	 */
 	public Path moveToErrorDirWithErrMessage(Path sourceFile, String message) throws IOException {
 		var movedFile = moveToDir(errorPath, sourceFile);
+		importOutcomes.failed();
 		var messageFile = dataPath.resolve(movedFile.getParent().resolve(movedFile.getFileName().toString() + ".err"));
 		Files.writeString(messageFile, message);
 		return movedFile;

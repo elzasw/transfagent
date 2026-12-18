@@ -30,6 +30,9 @@ import com.google.common.primitives.Ints;
 import cz.aron.customizations.soahk.DaoFileStoreService;
 import cz.aron.transfagent.domain.Transform;
 import cz.aron.transfagent.domain.TransformState;
+import cz.aron.transfagent.monitoring.Worker;
+import cz.aron.transfagent.monitoring.WorkerActivity;
+import cz.aron.transfagent.monitoring.WorkerMonitor;
 import cz.aron.transfagent.repository.TransformRepository;
 import cz.aron.transfagent.service.importfromdir.TransformService;
 
@@ -51,16 +54,22 @@ public class TransformExecutor implements SmartLifecycle {
 
 	private final List<String> workers;
 
+	private final WorkerMonitor workerMonitor;
+
+	private final WorkerActivity activity;
+
 	private volatile ThreadStatus status;
 
 	public TransformExecutor(TransformRepository transformRepository, TransformService transformService,
 			TransactionTemplate transactionTemplate, DaoFileStoreService daoFileStoreService,
-			@Value("${externaltransformers:#{null}}") List<String> workers) {
+			@Value("${externaltransformers:#{null}}") List<String> workers, WorkerMonitor workerMonitor) {
 		this.transformRepository = transformRepository;
 		this.transformService = transformService;
 		this.transactionTemplate = transactionTemplate;
 		this.daoFileStoreService = daoFileStoreService;
 		this.workers = workers;
+		this.workerMonitor = workerMonitor;
+		this.activity = workerMonitor.activity(Worker.TRANSFORM);
 	}
 
 	private void transform() {		
@@ -79,6 +88,8 @@ public class TransformExecutor implements SmartLifecycle {
 		var transforms = transformRepository.findTop1000ByStateAndIdNotInOrderById(TransformState.READY,
 				justSending);
 		if (CollectionUtils.isEmpty(transforms)) {
+			// nothing to transform
+			activity.progress();
 			return;
 		}
 
@@ -105,14 +116,17 @@ public class TransformExecutor implements SmartLifecycle {
                         continue;
                     }
                     // vyzvednu workera z fronty
-                    SendContext sendContext;
-                    try {
-                        sendContext = queue.take();
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new RuntimeException(e);
+                    try (var work = activity.item("transform_id=" + transform.getId()
+                            + ", waiting for an external transformer")) {
+                        SendContext sendContext;
+                        try {
+                            sendContext = queue.take();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new RuntimeException(e);
+                        }
+                        sendRequest(transform, sendContext, client, queue, justSending);
                     }
-                    sendRequest(transform, sendContext, client, queue, justSending);
                     if (!isRunning()) {
                         return;
                     }
@@ -252,11 +266,14 @@ public class TransformExecutor implements SmartLifecycle {
     }
 	
     private Transform changeTransformState(Transform transform, TransformState newState) {
-        return transactionTemplate.execute(t -> {
+        var saved = transactionTemplate.execute(t -> {
             transform.setState(newState);
             transform.setLastUpdate(ZonedDateTime.now());
             return transformRepository.save(transform);
         });
+        // also called from the callbacks of the external transformers
+        activity.progress();
+        return saved;
     }
 
 	static class TransformRequestDzi {
@@ -380,53 +397,73 @@ public class TransformExecutor implements SmartLifecycle {
 	 */
 	private void transformLocal() {
 		var transforms = transformRepository.findTop1000ByStateOrderById(TransformState.READY);
+		if (transforms.isEmpty()) {
+			// nothing to transform
+			activity.progress();
+			return;
+		}
 		for (var transform : transforms) {
-			var filePath = daoFileStoreService.getDaoDir(transform.getDaoUuid().toString())
-					.resolve(transform.getFile());
-			if (TransformService.TRANSFORM_DZI.equals(transform.getType())) {
-				try {
-					transformService.createDziOut(filePath, transform.getFileUuid().toString());
-					changeTransformState(transform, TransformState.TRANSFORMED);
-				} catch (TransformService.UntransformableEntityException e) {
-				    changeTransformState(transform,TransformState.FAIL);
-				}
-			} else if (TransformService.TRANSFORM_THUMBNAIL.equals(transform.getType())) {
-				try {
-					transformService.createThumbnailOut(filePath, transform.getFileUuid().toString());
-					changeTransformState(transform, TransformState.TRANSFORMED);
-				} catch (TransformService.UntransformableEntityException e) {
-				    changeTransformState(transform,TransformState.FAIL);
-				}
-			} else {
-			    changeTransformState(transform,TransformState.FAIL);
+			try (var work = activity.item("transform_id=" + transform.getId() + ", type=" + transform.getType()
+					+ ", file=" + transform.getFile())) {
+				transformLocal(transform);
 			}
 		}
 	}
 
+	private void transformLocal(Transform transform) {
+		var filePath = daoFileStoreService.getDaoDir(transform.getDaoUuid().toString())
+				.resolve(transform.getFile());
+		if (TransformService.TRANSFORM_DZI.equals(transform.getType())) {
+			try {
+				transformService.createDziOut(filePath, transform.getFileUuid().toString());
+				changeTransformState(transform, TransformState.TRANSFORMED);
+			} catch (TransformService.UntransformableEntityException e) {
+			    changeTransformState(transform,TransformState.FAIL);
+			}
+		} else if (TransformService.TRANSFORM_THUMBNAIL.equals(transform.getType())) {
+			try {
+				transformService.createThumbnailOut(filePath, transform.getFileUuid().toString());
+				changeTransformState(transform, TransformState.TRANSFORMED);
+			} catch (TransformService.UntransformableEntityException e) {
+			    changeTransformState(transform,TransformState.FAIL);
+			}
+		} else {
+		    changeTransformState(transform,TransformState.FAIL);
+		}
+	}
+
 	public void run() {
+		activity.started();
 		while (status == ThreadStatus.RUNNING) {
 			try {
 				transform();
+				activity.succeeded();
 				Thread.sleep(5000);
-			} catch (Exception e) {
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				activity.stopped();
+				return;
+			} catch (Throwable e) {
+				// Throwable: an Error must not end the transformer without a trace
+				activity.failed();
 				log.error("Fail to transform. ", e);
 				try {
 					Thread.sleep(5000);
 				} catch (InterruptedException e1) {
 					Thread.currentThread().interrupt();
+					activity.stopped();
 					return;
 				}
 			}
 		}
+		activity.stopped();
 		status = ThreadStatus.STOPPED;
 	}
 
 	@Override
 	public void start() {
 		status = ThreadStatus.RUNNING;
-		new Thread(() -> {
-			run();
-		}).start();
+		workerMonitor.newThread(Worker.TRANSFORM, this::run).start();
 	}
 
 	@Override

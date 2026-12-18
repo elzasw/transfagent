@@ -10,6 +10,9 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Service;
 
 import cz.aron.transfagent.config.ConfigAronFileImport;
+import cz.aron.transfagent.monitoring.Worker;
+import cz.aron.transfagent.monitoring.WorkerActivity;
+import cz.aron.transfagent.monitoring.WorkerMonitor;
 import cz.aron.transfagent.service.importfromdir.FileHelper;
 import cz.aron.transfagent.service.importfromdir.ImportContext;
 import cz.aron.transfagent.service.importfromdir.ImportProcessor;
@@ -23,15 +26,22 @@ public class FileImportService implements SmartLifecycle {
 
     private final ConfigAronFileImport configAronFileImport;
 
+    private final WorkerMonitor workerMonitor;
+
+    private final WorkerActivity activity;
+
     List<ImportProcessor> importProcessors = new ArrayList<>();
 
     private long importInterval = 5000;
 
     private ThreadStatus status;
 
-    public FileImportService(StorageService storageService, ConfigAronFileImport configAronFileImport) throws IOException {
+    public FileImportService(StorageService storageService, ConfigAronFileImport configAronFileImport,
+            WorkerMonitor workerMonitor) throws IOException {
         this.storageService = storageService;
         this.configAronFileImport = configAronFileImport;
+        this.workerMonitor = workerMonitor;
+        this.activity = workerMonitor.activity(Worker.FILE_IMPORT);
         initDirs();
     }
 
@@ -55,7 +65,9 @@ public class FileImportService implements SmartLifecycle {
     private void importData(ImportContext ic) throws IOException {    	    	
     	for(var importProcessor: importProcessors) {
     	    log.debug("Starting import, processor: {}", importProcessor.getClass().getName());
-    		importProcessor.importData(ic);
+    	    try (var work = activity.item("import processor " + importProcessor.getClass().getSimpleName())) {
+    	        importProcessor.importData(ic);
+    	    }
     		log.debug("Final processor state: failed={}, processedItems={}", ic.isFailed(), ic.getNumProcessed());
             if(ic.isFailed()||ic.getNumProcessed()>0) {                
             	return;
@@ -72,25 +84,38 @@ public class FileImportService implements SmartLifecycle {
     public void run() {
         log.info("Import service is running.");
         logProcessors();
+        activity.started();
         
         while (status == ThreadStatus.RUNNING) {
             try {
             	ImportContext ic = new ImportContext();
                 importData(ic);
+                // a pass through the processors has ended; the outcome of each package is
+                // counted where it is moved (StorageService), isFailed() only pauses the import
+                activity.progress();
+                activity.succeeded();
                 if(ic.isFailed()||ic.getNumProcessed()==0) {
                 	Thread.sleep(importInterval);
                 }
-            } catch (Exception e) {
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                activity.stopped();
+                return;
+            } catch (Throwable e) {
+                // Throwable: an Error must not end the import without a trace
+                activity.failed();
                 log.error("Error in import file. ", e);
                 try {
 					Thread.sleep(importInterval);
 				} catch (InterruptedException e1) {
 					Thread.currentThread().interrupt();
+					activity.stopped();
 					return;
 				}
             }
         }
         log.info("Import service stopped.");
+        activity.stopped();
         status = ThreadStatus.STOPPED;
     }
 
@@ -101,9 +126,7 @@ public class FileImportService implements SmartLifecycle {
             return;
         }
         status = ThreadStatus.RUNNING;
-        new Thread(() -> {
-            run();
-        }).start();
+        workerMonitor.newThread(Worker.FILE_IMPORT, this::run).start();
     }
 
     @Override

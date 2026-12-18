@@ -13,7 +13,15 @@ public abstract class ImportDirProcessor implements ImportProcessor {
 	private static final Logger log = LoggerFactory.getLogger(ImportProcessor.class);
 	
 	protected abstract Path getInputDir();
-	
+
+	/**
+	 * The folder this processor imports from; each directory in it is one package
+	 * waiting for the import (read by the monitoring).
+	 */
+	public final Path inputDirectory() {
+		return getInputDir();
+	}
+
 	@PostConstruct
 	public void init() {
 		Path inputDir = getInputDir();

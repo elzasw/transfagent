@@ -22,6 +22,9 @@ import org.springframework.stereotype.Service;
 
 import cz.aron.transfagent.config.ConfigPeva2;
 import cz.aron.transfagent.config.ConfigPeva2InstitutionCredentials;
+import cz.aron.transfagent.monitoring.Worker;
+import cz.aron.transfagent.monitoring.WorkerActivity;
+import cz.aron.transfagent.monitoring.WorkerMonitor;
 import cz.aron.transfagent.service.StorageService;
 import cz.aron.transfagent.service.ThreadStatus;
 import cz.aron.transfagent.service.importfromdir.ImportContext;
@@ -42,6 +45,10 @@ public class Peva2Import implements  SmartLifecycle {
 	
 	private final StorageService storageService;
 
+	private final WorkerMonitor workerMonitor;
+
+	private final WorkerActivity activity;
+
 	private OffsetDateTime nextRun = null;
 	
 	private ThreadStatus status;
@@ -50,11 +57,13 @@ public class Peva2Import implements  SmartLifecycle {
 
     public Peva2Import(ConfigPeva2 config,
                        Peva2CodeListProvider codeListProvider, ApplicationContext applicationContext,
-                       StorageService storageService) {
+                       StorageService storageService, WorkerMonitor workerMonitor) {
         this.config = config;
         this.codeListProvider = codeListProvider;
         this.applicationContext = applicationContext;
         this.storageService = storageService;
+        this.workerMonitor = workerMonitor;
+        this.activity = workerMonitor.activity(Worker.PEVA);
     }
 
 	@PostConstruct
@@ -114,12 +123,15 @@ public class Peva2Import implements  SmartLifecycle {
 		codeListProvider.reset();
 		for (var downloader : downloaders) {
 			if (downloader.isActive()) {
-				downloader.importDataInternal(ic, codeListProvider);
+				try (var work = activity.item("PEvA II downloader " + downloader.getName())) {
+					downloader.importDataInternal(ic, codeListProvider);
+				}
 			}
 		}
 
 		// po uspesne synchronizaci nastavim dalsi cas synchronizace
 		nextRun = nowTime.plusSeconds(config.getInterval());
+		activity.succeeded();
 	}
 	
 	private void processCommands() {
@@ -129,7 +141,7 @@ public class Peva2Import implements  SmartLifecycle {
 				stream.forEach(f -> {
 					if (Files.isRegularFile(f)) {
 						for (var downloader : downloaders) {
-							try {
+							try (var work = activity.item("PEvA II command " + f.getFileName())) {
 								if (downloader.processCommand(f, codeListProvider)) {
 									try {
 										Files.deleteIfExists(f);
@@ -159,34 +171,43 @@ public class Peva2Import implements  SmartLifecycle {
 
     public void run() {
         log.info("Import peva2 service is running.");
+        activity.started();
         
         while (status == ThreadStatus.RUNNING) {
             try {
             	ImportContext ic = new ImportContext();
                 importData(ic);
+                // a pass has ended: a synchronization finished, or none was due
+                activity.progress();
                 if(ic.isFailed()||ic.getNumProcessed()==0) {
                 	Thread.sleep(importInterval);
                 }
-            } catch (Exception e) {
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                activity.stopped();
+                return;
+            } catch (Throwable e) {
+                // Throwable: an Error must not end the synchronization without a trace
+                activity.failed();
                 log.error("Error in import file. ", e);
                 try {
 					Thread.sleep(importInterval);
 				} catch (InterruptedException e1) {
 					Thread.currentThread().interrupt();
+					activity.stopped();
 					return;
 				}
             }
         }
         log.info("Import peva2 service stopped.");
+        activity.stopped();
         status = ThreadStatus.STOPPED;
     }
 	
 	@Override
 	public void start() {
-		 status = ThreadStatus.RUNNING;
-	        new Thread(() -> {
-	            run();
-	        }).start();
+		status = ThreadStatus.RUNNING;
+		workerMonitor.newThread(Worker.PEVA, this::run).start();
 	}
 
 	@Override
