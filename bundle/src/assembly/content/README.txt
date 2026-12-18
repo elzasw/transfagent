@@ -48,9 +48,12 @@ Installation
 1) Create a database and a database user, and make that user its owner:
 
      createuser -P transfagent
-     createdb -E UTF-8 --locale=cs_CZ.UTF-8 -O transfagent transfagent
+     createdb -E UTF-8 --locale=cs_CZ.UTF-8 -T template0 -O transfagent transfagent
 
-   The schema itself is created and upgraded by the agent on startup.
+   template0 is needed because the default template, template1, usually
+   carries the server's own locale, and PostgreSQL refuses to create a
+   database with another collation from it. The schema itself is created and
+   upgraded by the agent on startup.
 
 2) Unpack this bundle into an installation directory, for example
    /opt/transfagent. The result is transfagent.jar with a config/ directory
