@@ -72,12 +72,14 @@ configuration to `<openjpeg>\bin;${env_var:PATH}`.
 |---|---|---|
 | `main` | `2.0-SNAPSHOT` | development of the next major version, 2.x |
 | `1.x` | `1.0-SNAPSHOT` | development of the stable version, 1.x |
-| `release-1.x` | `1.0.<n>-SNAPSHOT` | releases of 1.x |
+| `release-1.x` | `1.<minor>.<n>-SNAPSHOT` | releases of 1.x |
 
 The development branches keep a fixed placeholder version. Only a release
 branch changes its version: changes are merged from `1.x` into `release-1.x`,
 and each release, made with maven-release-plugin, is tagged
 `transfagent-<version>` and moves the branch to the next snapshot version.
+A new minor version starts on the release branch alone: `release-1.x` is set
+to `1.<minor>.0-SNAPSHOT` before its first release (1.1.0 after 1.0.1).
 
 ## Documentation
 

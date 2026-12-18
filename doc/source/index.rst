@@ -23,4 +23,5 @@ od jádra na zaslání daných APU (viz :ref:`api_transform_agent`).
    config.rst
    input.rst
    peva.rst
+   monitoring.rst
    api.rst

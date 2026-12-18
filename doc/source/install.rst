@@ -38,6 +38,7 @@ Balíček obsahuje:
  * :file:`config/transfagent.yml.template` - vzorová konfigurace s popisem
    všech sekcí
  * :file:`csc-metrics.json` - profil metrik pro monitorování v CSC
+   (viz :ref:`ta_monitoring`)
  * :file:`doc/` - tato dokumentace
  * :file:`README.txt`, :file:`LICENSE.txt`
 
@@ -67,7 +68,10 @@ Příklad (vlastníkem bude uživatel **transfagent**):
 ::
 
   createuser -P transfagent
-  createdb -E UTF-8 --locale=cs_CZ.UTF-8 -O transfagent transfagent
+  createdb -E UTF-8 --locale=cs_CZ.UTF-8 -T template0 -O transfagent transfagent
+
+Šablona ``template0`` je nutná: výchozí šablona ``template1`` má obvykle
+locale serveru a PostgreSQL z ní databázi s jiným řazením nevytvoří.
 
 Databázové schéma vytváří a aktualizuje agent sám při spuštění.
 
