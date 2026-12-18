@@ -19,7 +19,7 @@
       that is never released, so merging them into a release branch never
       conflicts on it. See README, "Versions and branches".
     -->
-    <version>1.0-SNAPSHOT</version>
+    <version>2.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>TransfAgent</name>
     <description>Transformation agent for ARON (ARchive ONline)</description>
