@@ -1,61 +1,100 @@
-﻿# Nastavení připojení k databázi
+# Konfigurace transformacniho agenta (Transfagent)
+#
+# Zkopirujte tento soubor na config/transfagent.yml a upravte kopii. Agent ji
+# nacita z adresare config/ v pracovnim adresari, ze ktereho je spusten
+# (instalacni adresar, napr. /opt/transfagent). Relativni cesty nize jsou
+# vztazeny k temuz pracovnimu adresari.
+#
+# Hodnoty CHANGE_ME je nutne nahradit. Zakomentovane sekce jsou volitelne:
+# zdroj dat nebo funkce se zapne az uvedenim sve sekce. Uplny popis voleb je
+# v dokumentaci, kapitola Transformacni agent: https://docs.lightcomp.cz/aron
+
+# Port agenta: webove sluzby /ws/* (vola je jadro ARON), administracni UI a /api.
+# Bez nastaveni plati 8088.
+#server:
+#  port: 8088
+
+# Databaze agenta (PostgreSQL). Schema vytvori a aktualizuje agent pri startu.
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/transfagent
-    username: app
-    password: app
+    username: transfagent
+    password: CHANGE_ME
 
 aron:
-  # Absolutní cesta k pracovnímu adresáři
-  # Zde jsou umístěny datové soubory a také vstupní adresáře
-  workDir: C:\Pyta\ArchivOnline\transfagent.work
-
-  # Cesta ke konfiguračnímu souboru typů
+  # Pracovni adresar; agent v nem pouziva podadresare input/, data/, error/ a tmp/.
+  # Do input/ se ukladaji vstupy ke zpracovani (viz dokumentace, Vstupni slozka).
+  workDir: /opt/transfagent/work
+  # Konfigurace typu. Musi byt shodna s konfiguraci portalu ARON, do ktereho
+  # agent publikuje - zkopirujte soubor types.yaml z instalace portalu.
   typesConfig: config/types.yaml
 
-# Parametry přístupu k jádru
+# Pripojeni k jadru ARON. Obe rozhrani jsou interni: reverzni proxy portalu je
+# nesmi zpristupnit z internetu.
 aronCore:
+  # prenos souboru (ARON 1 i ARON 2: /cxf/ft)
   ft:
-    url: http://localhost:8089/ws/ft
-    user: x
-    pass: x
+    url: http://localhost:8080/cxf/ft
+    user: CHANGE_ME
+    pass: CHANGE_ME
     soapLogging: false
+  # sprava publikovanych jednotek, napr. jejich odebrani
+  # (ARON 2: /cxf/management, ARON 1: /ws)
   core:
-    url: http://localhost:8089/ws/ft
-    user: x
-    pass: x
+    url: http://localhost:8080/cxf/management
+    user: CHANGE_ME
+    pass: CHANGE_ME
     soapLogging: false
 
-elza:
-  url: http://localhost:8210/services/ExportService
-  soapLogging: true
-  username: vyber
-  password: vyber
+# Zdroj dat Elza (webova sluzba ExportService). Aktivni, je-li uvedena adresa.
+# Ucet v Elze potrebuje opravneni k exportu (AP_SCOPE_RD_ALL, FUND_EXPORT_ALL,
+# FUND_PUBLISH_ALL, FUND_RD_ALL).
+#elza:
+#  url: http://<elza>/services/ExportService
+#  username: CHANGE_ME
+#  password: CHANGE_ME
+#  soapLogging: false
+#  # Prubezne prebirani publikaci z Elzy: systemName = ARR_EXPORT_TYPE.code
+#  # v Elze. Bez syncpublication se publikace automaticky neprebiraji.
+#  #systemName: aron
+#  #syncpublication: true
 
-# Dao ulozene na disku
-# V adresari musi byt soubor dao.csv s mapovanim level(uuid)->adresar
-filestore:
-  path: D:/projects/aron/data/transfagent/input_folder/filedao
-## alternativni nazev souboru dao.csv
-#  mappingName: dao2.csv
+# Zdroj dat PEvA II (webova sluzba PEvA, pouze cteni). Aktivni, je-li uvedena
+# adresa. Popis voleb: dokumentace, kapitola Komunikace s PEvA.
+#peva2:
+#  url: https://<adresa PEvA>/peva-external/ws/peva/
+#  # hlavni ucet
+#  username: CHANGE_ME
+#  password: CHANGE_ME
+#  userId: <identifikator uzivatele>
+#  institutionId: <UUID archivu v PEvA>
+#  # dalsi archivy (nepovinne)
+#  #institutions:
+#  #  - institutionId: <UUID archivu v PEvA>
+#  #    username: <uzivatelske jmeno>
+#  # interval synchronizace v sekundach
+#  interval: 3600
+#  # pocet zaznamu v jedne davce
+#  batchSize: 100
+#  # prubezne prebirani zmen vcetne zrusenych zaznamu
+#  newStateChecking: true
+#  # prebirane agendy
+#  importFund: true
+#  importFindingAid: true
+#  findingAidProperties:
+#    # vyzadani chybejiciho archivniho souboru pri importu pomucky
+#    importMissingFund: true
 
-#levelEnrichment:
-#  levelUrls: D:/projects/aron/data/transfagent/input_folder/filedao/url.csv
-#  levelUrlsPrefix: https://storage.vychodoceskearchivy.cz/
-#  levelUrlsLabel: Stáhnout digitalizáty 
-
-dao:
-  dir: /opt/daos
-  # Pocet sekund pro novy pokus o odeslani
-  sendInterval: 60
-  # Mazani dao po odeslani
-  deleteSent: false
-  # maximalni pocet dao vygenerovanych na disku cekajicich na odeslani
-  queueSize: 10
+# Digitalizaty ulozene na disku. V adresari musi byt soubor dao.csv s mapovanim
+# jednotka popisu (uuid) -> adresar. Aktivni, je-li uvedena cesta.
+#filestore:
+#  path: /opt/transfagent/filedao
+#  # jiny nazev mapovaciho souboru
+#  #mappingName: dao2.csv
 
 # Souborove digitalni repozitare Elzy: mapovani kodu repozitare z exportu
 # (<dao><rep>KOD</rep>...) na lokalne dostupny koren (typicky mount).
-# Bez teto sekce se fs-link dao ignoruji.
+# Bez teto sekce se dao odkazujici na soubory v repozitari ignoruji.
 #elzafs:
 #  repos:
 #    - code: DiskRepo
@@ -63,14 +102,40 @@ dao:
 #  # odkaz na adresar s vice soubory se odmitne (typicky omylem na koren repozitare)
 #  maxFiles: 200
 
-tile:
-  # slozka s tiles, pokud je nastaveno generuji se tiles primo do vysledne slozky a do aroncore se prenasi pouze reference
-  folder: D:/projects/aron/data/tiles
-  # pokud je nastaveno na true generuji se tiles asynchronne
-  async: false
+# Odkazy ke stazeni digitalizatu u jednotek popisu (CSV: uuid -> URL)
+#levelEnrichment:
+#  levelUrls: /opt/transfagent/url.csv
+#  levelUrlsPrefix: https://<uloziste>/
+#  levelUrlsLabel: Stahnout digitalizaty
+
+# Digitalni objekty (dao) pripravene k odeslani do jadra
+dao:
+  dir: /opt/transfagent/daos
+  # pocet sekund pro novy pokus o odeslani
+  sendInterval: 60
+  # mazani dao po odeslani
+  deleteSent: false
+  # maximalni pocet dao vygenerovanych na disku cekajicich na odeslani
+  queueSize: 10
+
+# Dlazdice (tiles) obrazku. Je-li nastavena slozka, generuji se dlazdice primo
+# do ni a do jadra se prenasi pouze reference; async: generovani na pozadi.
+#tile:
+#  folder: /opt/aron/data/tiles
+#  async: false
+
+# Administracni UI: '/' a /api/** vyzaduji prihlaseni uzivatele admin, /ws/**
+# zustava otevrene (vola je jadro ARON). Bez ui.enabled: true se uplatni vychozi
+# zabezpeceni Spring Boot, ktere zablokuje i /ws/*.
+# Uzivatel admin se zalozi v databazi pri PRVNIM startu z teto hodnoty
+# ({noop} = heslo v otevrene podobe, {bcrypt} = jeho bcrypt hash); pozdejsi
+# zmena vyzaduje upravu v databazi.
+ui:
+  enabled: true
+  adminPassword: "{noop}CHANGE_ME"
 
 logging:
-  file: 
-    name: C:\Pyta\ArchivOnline\transfagent.work\log\transfagent.log
+  file:
+    name: /opt/transfagent/logs/transfagent.log
   level:
-    cz: DEBUG
+    cz.aron.transfagent: INFO
