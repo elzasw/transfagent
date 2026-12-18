@@ -5,7 +5,7 @@
     <parent>
         <artifactId>transfagent-parent</artifactId>
         <groupId>com.lightcomp</groupId>
-        <version>1.0.1-SNAPSHOT</version>
+        <version>1.0.1</version>
     </parent>
 
     <artifactId>aron-common</artifactId>
