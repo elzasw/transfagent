@@ -8,7 +8,6 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import cz.aron.apux._2020.UuidList;
@@ -24,13 +23,17 @@ public class ApuTransformManagerService implements ApuTransformManager {
 
     private static final Logger log = LoggerFactory.getLogger(ApuTransformManagerService.class);
 
-    @Autowired
-    ArchivalEntityRepository archivalEntityRepository;
+    private final ArchivalEntityRepository archivalEntityRepository;
 
-    @Autowired
-    CoreQueueRepository coreQueueRepository;
+    private final CoreQueueRepository coreQueueRepository;
+    
+    public ApuTransformManagerService(ArchivalEntityRepository archivalEntityRepository,
+			CoreQueueRepository coreQueueRepository) {
+		this.archivalEntityRepository = archivalEntityRepository;
+		this.coreQueueRepository = coreQueueRepository;
+	}
 
-    @Override
+	@Override
     public void requestApus(UuidList requestApus) {
     	log.debug("Received WSDL Apu request");
     	
@@ -48,8 +51,8 @@ public class ApuTransformManagerService implements ApuTransformManager {
                 for (ArchivalEntity entita : archivalEntities) {
                     CoreQueue coreQueue = new CoreQueue();
                     coreQueue.setApuSource(entita.getApuSource());
+                    coreQueues.add(coreQueue);
                 }
-
                 coreQueueRepository.saveAll(coreQueues);
                 log.info("Sent to CoreQueue {} record(s).", coreQueues.size());
             }

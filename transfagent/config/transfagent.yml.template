@@ -14,6 +14,19 @@
 #server:
 #  port: 8088
 
+# Monitorovani (Actuator) pro skripty nasazeni a CSC, na vlastnim portu
+# dostupnem jen z tohoto pocitace (127.0.0.1), bez prihlaseni:
+#   http://127.0.0.1:8089/actuator/health/readiness   stav agenta
+#   http://127.0.0.1:8089/actuator/prometheus         metriky (csc-metrics.json)
+# Bez nastaveni plati prvni volny port od server.port + 1 (8089); -1 monitorovani
+# vypne. Polozka fronty zpracovavana dele nez stuck-threshold-seconds (vychozi
+# 1800 s) se jednou zapise do logu i se zasobnikem vlakna.
+#management:
+#  server:
+#    port: 8089
+#monitoring:
+#  stuck-threshold-seconds: 1800
+
 # Databaze agenta (PostgreSQL). Schema vytvori a aktualizuje agent pri startu.
 spring:
   datasource:

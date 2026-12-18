@@ -2,14 +2,13 @@ package cz.aron.transfagent.peva;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.UUID;
 
 import javax.xml.bind.JAXBException;
 
 import org.apache.commons.lang3.StringUtils;
-
-import com.google.common.base.Objects;
 
 import cz.aron.apux.ApuSourceBuilder;
 import cz.aron.apux._2020.ApuType;
@@ -90,7 +89,7 @@ public class ImportPevaOriginatorInfo {
 		var fullName = getFullName(partyGroup.getPreferredName());
 		var indexedName = getIndexedName(partyGroup.getPreferredName());
 		var apu = apusBuilder.createApu(fullName, ApuType.ENTITY, UUID.fromString(partyGroup.getId()));
-		if (indexedName != null && !Objects.equal(indexedName, fullName)) {
+		if (indexedName != null && !Objects.equals(indexedName, fullName)) {
 			apu.setIndexedName(indexedName);
 		}		
 		apu.setDesc(partyGroup.getDescription());
