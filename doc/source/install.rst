@@ -37,6 +37,7 @@ Balíček obsahuje:
    serverem
  * :file:`config/transfagent.yml.template` - vzorová konfigurace s popisem
    všech sekcí
+ * :file:`csc-metrics.json` - profil metrik pro monitorování v CSC
  * :file:`doc/` - tato dokumentace
  * :file:`README.txt`, :file:`LICENSE.txt`
 
@@ -162,8 +163,8 @@ souborem z nového balíčku a službu znovu spusťte. Schéma databáze se
 aktualizuje při spuštění.
 
 Rozbalení nového balíčku přes instalační adresář (``unzip -o``) nahradí
-jen :file:`transfagent.jar`, vzorovou konfiguraci, :file:`doc/`,
-:file:`README.txt` a :file:`LICENSE.txt`. Soubory
+jen :file:`transfagent.jar`, vzorovou konfiguraci, :file:`csc-metrics.json`,
+:file:`doc/`, :file:`README.txt` a :file:`LICENSE.txt`. Soubory
 :file:`config/transfagent.yml` a :file:`config/types.yaml` nejsou součástí
 balíčku a zůstanou zachovány. Novou vzorovou konfiguraci porovnejte
 s vlastní kvůli novým volbám.
