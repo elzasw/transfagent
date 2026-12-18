@@ -1,9 +1,11 @@
 package cz.aron.transfagent.peva;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.util.Base64;
 
 import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeConstants;
@@ -11,6 +13,8 @@ import javax.xml.datatype.DatatypeFactory;
 import javax.xml.datatype.XMLGregorianCalendar;
 
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import cz.aron.transfagent.config.ConfigPeva2;
@@ -20,6 +24,14 @@ import cz.aron.transfagent.service.StorageService;
 import cz.aron.transfagent.service.importfromdir.ImportContext;
 
 public abstract class Peva2Downloader {
+
+	private static final Logger log = LoggerFactory.getLogger(Peva2Downloader.class);
+
+	/**
+	 * Hodnota SEARCH_AFTER, ktera znamena preskoceni vsech existujicich zaznamu
+	 * agendy (ulozi se kurzor posledniho zaznamu).
+	 */
+	public static final String SKIP_VALUE = "skip";
 
 	private final String updateAfterPropertyName;
 
@@ -78,7 +90,15 @@ public abstract class Peva2Downloader {
 				? searchAfterProp.getValue()
 				: null;
 
-		if (synchronizeAgenda(od, 0L, searchAfter, codeListProvider) > 0) {
+		if (isSkip(searchAfter)) {
+			if (!supportsSkip()) {
+				log.error(
+						"{}: value '{}' of property {} is not supported for this agenda or with peva2.newStateChecking=false, agenda is not synchronized. Set the value to '' to download all records.",
+						getName(), searchAfter, searchAfterPropertyName);
+				return;
+			}
+			skipToEnd();
+		} else if (synchronizeAgenda(od, 0L, searchAfter, codeListProvider) > 0) {
 			// TODO reportovat realnou hodnotu
 			ic.addProcessed();
 		}
@@ -122,6 +142,53 @@ public abstract class Peva2Downloader {
 			}
 		}
 
+	}
+
+	static boolean isSkip(String searchAfter) {
+		return searchAfter != null && SKIP_VALUE.equalsIgnoreCase(searchAfter.trim());
+	}
+
+	/**
+	 * Preskoci vsechny existujici zaznamy agendy, ulozi kurzor posledniho zaznamu.
+	 * Pro prazdnou agendu ulozi prazdny kurzor.
+	 */
+	private void skipToEnd() {
+		String lastSearchAfter = findLastSearchAfter();
+		storeSearchAfter(lastSearchAfter != null ? lastSearchAfter : "");
+		log.info("{}: all records skipped, stored {}={} ({})", getName(), searchAfterPropertyName,
+				lastSearchAfter != null ? lastSearchAfter : "", decodeSearchAfter(lastSearchAfter));
+	}
+
+	/**
+	 * Dekoduje kurzor pouze pro zapis do logu.
+	 */
+	static String decodeSearchAfter(String searchAfter) {
+		if (StringUtils.isBlank(searchAfter)) {
+			return "empty agenda";
+		}
+		try {
+			return new String(Base64.getDecoder().decode(searchAfter.trim()), StandardCharsets.UTF_8);
+		} catch (IllegalArgumentException e) {
+			return "not base64";
+		}
+	}
+
+	/**
+	 * Agenda podporuje preskoceni existujicich zaznamu (SEARCH_AFTER = skip).
+	 * @return true podporuje, implementovano {@link #findLastSearchAfter()}
+	 */
+	protected boolean supportsSkip() {
+		return false;
+	}
+
+	/**
+	 * Vrati kurzor posledniho (nejnovejsiho) zaznamu agendy. Dotaz musi mit stejne
+	 * includes a razeni podle updated jako dotaz v synchronizeAgenda, pouze sestupne
+	 * a s velikosti 1.
+	 * @return kurzor, null pro prazdnou agendu
+	 */
+	protected String findLastSearchAfter() {
+		throw new UnsupportedOperationException("Skip is not supported by " + getName());
 	}
 
 	protected void storeSearchAfter(String searchAfter) {

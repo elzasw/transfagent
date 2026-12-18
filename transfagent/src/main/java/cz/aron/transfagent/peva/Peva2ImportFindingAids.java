@@ -63,25 +63,7 @@ public class Peva2ImportFindingAids extends Peva2Downloader {
         int numUpdated = 0;
         Map<String, List<Path>> attachments = null;
         while (true) {
-            var lfar = new ListFindingAidRequest();
-            lfar.setSize(config.getBatchSize());
-            lfar.setUpdatedAfter(updateAfter);
-            lfar.setSearchAfter(searchAfter);
-            
-            if (config.isNewStatechecking()) {
-                var includes = new Includes();
-    			includes.getInclude().add(Include.DELETED);
-    			includes.getInclude().add(Include.INVALID);
-    			lfar.setIncludes(includes);
-    			
-    			var sorts = new Sorts();
-    			var fieldSort = new FieldSort();
-    			fieldSort.setField("updated");
-    			fieldSort.setOrder(SortOrder.ASC);
-    			sorts.getSort().add(fieldSort);
-    			lfar.setSorts(sorts);            	
-            }
-            
+            var lfar = createListRequest(updateAfter, searchAfter, SortOrder.ASC, config.getBatchSize());
             var lfaResp = peva2.getPeva().listFindingAid(lfar);            
             searchAfter = lfaResp.getSearchAfter();
             long count = lfaResp.getFindingAids().getFindingAid().size();
@@ -118,6 +100,43 @@ public class Peva2ImportFindingAids extends Peva2Downloader {
         }
         log.info("Finding aids synchronized");
         return numUpdated;
+	}
+
+	private ListFindingAidRequest createListRequest(XMLGregorianCalendar updateAfter, String searchAfter,
+			SortOrder order, int size) {
+		var lfar = new ListFindingAidRequest();
+		lfar.setSize(size);
+		lfar.setUpdatedAfter(updateAfter);
+		lfar.setSearchAfter(searchAfter);
+		if (config.isNewStatechecking()) {
+			var includes = new Includes();
+			includes.getInclude().add(Include.DELETED);
+			includes.getInclude().add(Include.INVALID);
+			lfar.setIncludes(includes);
+
+			var sorts = new Sorts();
+			var fieldSort = new FieldSort();
+			fieldSort.setField("updated");
+			fieldSort.setOrder(order);
+			sorts.getSort().add(fieldSort);
+			lfar.setSorts(sorts);
+		}
+		return lfar;
+	}
+
+	@Override
+	protected boolean supportsSkip() {
+		// razeni podle updated se posila jen v tomto rezimu
+		return config.isNewStatechecking();
+	}
+
+	@Override
+	protected String findLastSearchAfter() {
+		var resp = peva2.getPeva().listFindingAid(createListRequest(null, null, SortOrder.DESC, 1));
+		if (resp.getFindingAids() == null || resp.getFindingAids().getFindingAid().isEmpty()) {
+			return null;
+		}
+		return resp.getSearchAfter();
 	}
 
 	private void patchFindingAidsBatch(List<FindingAid> findingAids, Peva2CodeLists codeLists,
