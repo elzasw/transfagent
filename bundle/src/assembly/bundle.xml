@@ -39,11 +39,12 @@
                 <include>transfagent.yml.template</include>
             </includes>
         </fileSet>
-        <!-- HTML documentation, once the repository builds it (Sphinx output in
-             doc/build/html, the PEVA Connector pattern). A directory that does not
-             exist is skipped, so the bundle builds without it. -->
+        <!-- The HTML documentation (Sphinx output of doc/, the PEVA Connector
+             pattern), from transfagent.doc.dir (see the pom). A directory that does
+             not exist is skipped, so a local build without the documentation still
+             works; the release job checks that it is there. -->
         <fileSet>
-            <directory>${project.basedir}/../doc/build/html</directory>
+            <directory>${transfagent.doc.dir}</directory>
             <outputDirectory>doc</outputDirectory>
         </fileSet>
     </fileSets>
