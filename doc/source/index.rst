@@ -1,4 +1,4 @@
-﻿.. _ta_ta:
+.. _ta_ta:
 
 =======================
 Transformační agent
@@ -12,11 +12,15 @@ odkud může čerpat data pro publikaci. V průběhu času je
 možné přidat konektory na další systémy.
 
 Komponenta poskytuje WSDL rozhraní pro příjem požadavků
-od jádra na zaslání daných APU.
+od jádra na zaslání daných APU (viz :ref:`api_transform_agent`).
 
 .. toctree::
-   
+   :maxdepth: 2
+   :numbered: 3
+   :caption: Obsah
+
    install.rst
    config.rst
    input.rst
    peva.rst
+   api.rst
