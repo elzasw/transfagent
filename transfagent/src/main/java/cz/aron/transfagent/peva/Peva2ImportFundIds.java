@@ -73,25 +73,7 @@ public class Peva2ImportFundIds  extends Peva2Downloader {
 		String searchAfter = searchAfterInitial;
 		int numUpdated = 0;
 		while (true) {
-			ListNadSheetRequest lnsr = new ListNadSheetRequest();
-			lnsr.setSize(config.getBatchSize());
-			lnsr.setUpdatedAfter(updateAfter);
-			lnsr.setSearchAfter(searchAfter);
-			
-			var includes = new Includes();
-			includes.getInclude().add(Include.DELETED);
-			includes.getInclude().add(Include.INVALID);
-			includes.getInclude().add(Include.DESTROYED);
-			includes.getInclude().add(Include.MOVED);			
-			lnsr.setIncludes(includes);
-									
-			var sorts = new Sorts();
-			var fieldSort = new FieldSort();
-			fieldSort.setField("updated");
-			fieldSort.setOrder(SortOrder.ASC);			
-			sorts.getSort().add(fieldSort);
-			lnsr.setSorts(sorts);
-			
+			ListNadSheetRequest lnsr = createListRequest(updateAfter, searchAfter, SortOrder.ASC, config.getBatchSize());
 			ListNadSheetResponse lnsResp = peva2.getPeva().listNadSheet(lnsr);
 			log.info("Downloaded {} funds to update after {}",
 					lnsResp.getItems().getNadPrimarySheetOrNadSubsheet().size(), updateAfter);
@@ -126,6 +108,44 @@ public class Peva2ImportFundIds  extends Peva2Downloader {
 		log.info("Fund ids synchronized");
 		fundUUIDToJaFa = null;
 		return numUpdated;
+	}
+
+	private ListNadSheetRequest createListRequest(XMLGregorianCalendar updateAfter, String searchAfter,
+			SortOrder order, int size) {
+		ListNadSheetRequest lnsr = new ListNadSheetRequest();
+		lnsr.setSize(size);
+		lnsr.setUpdatedAfter(updateAfter);
+		lnsr.setSearchAfter(searchAfter);
+
+		var includes = new Includes();
+		includes.getInclude().add(Include.DELETED);
+		includes.getInclude().add(Include.INVALID);
+		includes.getInclude().add(Include.DESTROYED);
+		includes.getInclude().add(Include.MOVED);
+		lnsr.setIncludes(includes);
+
+		var sorts = new Sorts();
+		var fieldSort = new FieldSort();
+		fieldSort.setField("updated");
+		fieldSort.setOrder(order);
+		sorts.getSort().add(fieldSort);
+		lnsr.setSorts(sorts);
+		return lnsr;
+	}
+
+	@Override
+	protected boolean supportsSkip() {
+		// razeni podle updated se posila vzdy, kurzor se nemaze (storeState=false)
+		return true;
+	}
+
+	@Override
+	protected String findLastSearchAfter() {
+		var resp = peva2.getPeva().listNadSheet(createListRequest(null, null, SortOrder.DESC, 1));
+		if (resp.getItems() == null || resp.getItems().getNadPrimarySheetOrNadSubsheet().isEmpty()) {
+			return null;
+		}
+		return resp.getSearchAfter();
 	}
 	
 	private void patchFundBatch(List<NadSheet> nadSheets, Peva2CodeLists codeLists) { 
