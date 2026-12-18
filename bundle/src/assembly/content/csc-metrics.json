@@ -1,0 +1,353 @@
+{
+  "$schema": "https://csc.lightcomp.com/schema/metrics-profile/v1.json",
+  "schemaVersion": "1.0",
+  "product": "transfagent",
+  "defaultLanguage": "en",
+  "appliesFromVersion": "1.1.0",
+  "metrics": [
+    {
+      "key": "transfagent.core_queue.progress_age_seconds",
+      "name": {
+        "en": "Time since the ARON core queue last moved",
+        "cs": "Čas od posledního posunu fronty do jádra ARON"
+      },
+      "description": {
+        "en": "Seconds since the sender of core_queue last delivered an item to the ARON core or found the queue empty. The queue is sent in order, so an item that keeps failing stops every item behind it; the value then grows, as it does while a call to the core hangs or after the sender's thread has died. Its log shows the failing item. -1 when sending to the core is switched off.",
+        "cs": "Počet sekund od chvíle, kdy odesílání fronty core_queue naposledy doručilo položku do jádra ARON nebo našlo frontu prázdnou. Fronta se odesílá popořadě, takže položka, která opakovaně selhává, zastaví všechny za sebou; hodnota pak roste, stejně jako když volání jádra visí nebo vlákno odesílání skončilo. Selhávající položku ukáže log. -1, když je odesílání do jádra vypnuté."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 1800 },
+      "source": { "metric": "transfagent_core_queue_progress_age_seconds" }
+    },
+    {
+      "key": "transfagent.dao_send.progress_age_seconds",
+      "name": {
+        "en": "Time since a DAO was last sent",
+        "cs": "Čas od posledního odeslání DAO"
+      },
+      "description": {
+        "en": "Seconds since the DAO sender last delivered a digital archival object to the ARON core or found none to send. Grows while sending keeps failing, a transfer hangs or the sender's thread has died; a single large DAO can legitimately take long. -1 when sending to the core is switched off.",
+        "cs": "Počet sekund od chvíle, kdy odesílání DAO naposledy doručilo digitální archivní objekt do jádra ARON nebo nenašlo žádný k odeslání. Roste, když odesílání opakovaně selhává, přenos visí nebo vlákno odesílání skončilo; jeden velký DAO může oprávněně trvat déle. -1, když je odesílání do jádra vypnuté."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 3600 },
+      "source": { "metric": "transfagent_dao_send_progress_age_seconds" }
+    },
+    {
+      "key": "transfagent.transform.progress_age_seconds",
+      "name": {
+        "en": "Time since the last image transformation",
+        "cs": "Čas od poslední transformace obrázku"
+      },
+      "description": {
+        "en": "Seconds since a transformation of an image (tiles, thumbnail) last finished, locally or on an external transformer, or none was waiting. Grows while the transformation hangs, the external transformers do not answer or the transformer's thread has died. -1 when the agent has no file store (filestore.path).",
+        "cs": "Počet sekund od chvíle, kdy naposledy skončila transformace obrázku (dlaždice, náhled), lokálně nebo na externím transformátoru, nebo žádná nečekala. Roste, když transformace visí, externí transformátory neodpovídají nebo vlákno transformace skončilo. -1, když agent nemá úložiště souborů (filestore.path)."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 1800 },
+      "source": { "metric": "transfagent_transform_progress_age_seconds" }
+    },
+    {
+      "key": "transfagent.input.oldest_age_seconds",
+      "name": {
+        "en": "Oldest package waiting for the import",
+        "cs": "Nejstarší balíček čekající na import"
+      },
+      "description": {
+        "en": "Seconds the oldest package has been waiting in the input folders (input/fund, input/dao, ...), counted from when the agent first saw it, checked every 30 s. Grows while the import is stuck, paused because the DAO queue is full, or leaves a package it cannot process. A large delivery can legitimately take hours. -1 when no package waits or the file import is switched off.",
+        "cs": "Počet sekund, po které nejstarší balíček čeká ve vstupních adresářích (input/fund, input/dao, ...), počítáno od chvíle, kdy jej agent poprvé uviděl (kontrola každých 30 s). Roste, když import vázne, je pozastavený kvůli plné frontě DAO nebo balíček, který neumí zpracovat, nechává ležet. Velká dodávka může oprávněně trvat hodiny. -1, když žádný balíček nečeká nebo je import souborů vypnutý."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 21600 },
+      "source": { "metric": "transfagent_input_oldest_age_seconds" }
+    },
+    {
+      "key": "transfagent.import.failing_age_seconds",
+      "name": {
+        "en": "Duration of failing package imports",
+        "cs": "Doba selhávání importu balíčků"
+      },
+      "description": {
+        "en": "Seconds since packages began to end in the error folder without any package being accepted since. A single rejected package starts the count, and the next accepted one ends it, so the value grows only while every delivered package fails, for example after a change of the source system or a configuration error. -1 when the last package was accepted.",
+        "cs": "Počet sekund od chvíle, kdy balíčky začaly končit v adresáři error, aniž byl od té doby nějaký balíček přijat. Počítání začne prvním odmítnutým balíčkem a ukončí jej další přijatý, hodnota tedy roste jen tehdy, když selhávají všechny dodané balíčky, např. po změně zdrojového systému nebo chybě konfigurace. -1, když byl poslední balíček přijat."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 3600 },
+      "source": { "metric": "transfagent_import_failing_age_seconds" }
+    },
+    {
+      "key": "transfagent.command.oldest_age_seconds",
+      "name": {
+        "en": "Oldest unprocessed command",
+        "cs": "Nejstarší nezpracovaný příkaz"
+      },
+      "description": {
+        "en": "Seconds the oldest file has been waiting in input/commands, counted from when the agent first saw it, checked every 30 s. A command is normally processed within seconds; a file no command processor recognizes, or one whose processing keeps failing, stays and makes the value grow. -1 when no command waits.",
+        "cs": "Počet sekund, po které nejstarší soubor čeká v adresáři input/commands, počítáno od chvíle, kdy jej agent poprvé uviděl (kontrola každých 30 s). Příkaz se běžně zpracuje během sekund; soubor, který žádné zpracování příkazů nerozpozná nebo jehož zpracování opakovaně selhává, zůstane ležet a hodnota roste. -1, když žádný příkaz nečeká."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 3600 },
+      "source": { "metric": "transfagent_command_oldest_age_seconds" }
+    },
+    {
+      "key": "transfagent.peva.progress_age_seconds",
+      "name": {
+        "en": "Time since the PEvA II synchronization last moved",
+        "cs": "Čas od posledního posunu synchronizace s PEvA II"
+      },
+      "description": {
+        "en": "Seconds since the PEvA II synchronization last finished a pass: a synchronization, or a check that none is due yet. Grows while a synchronization hangs or keeps failing, or after its thread has died. A full synchronization of a large archive can legitimately take hours. -1 when PEvA II is not configured.",
+        "cs": "Počet sekund od chvíle, kdy synchronizace s PEvA II naposledy dokončila průchod: synchronizaci, nebo kontrolu, že další ještě není na řadě. Roste, když synchronizace visí nebo opakovaně selhává, nebo když její vlákno skončilo. Úplná synchronizace velkého archivu může oprávněně trvat hodiny. -1, když PEvA II není nastavená."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 21600 },
+      "source": { "metric": "transfagent_peva_progress_age_seconds" }
+    },
+    {
+      "key": "transfagent.peva.failing_age_seconds",
+      "name": {
+        "en": "Duration of failing PEvA II synchronization",
+        "cs": "Doba selhávání synchronizace s PEvA II"
+      },
+      "description": {
+        "en": "Seconds since the PEvA II synchronization began to fail, typically because PEvA II is unavailable or rejects the agent's credentials; it is retried every few seconds. -1 when the last synchronization succeeded or PEvA II is not configured.",
+        "cs": "Počet sekund od chvíle, kdy synchronizace s PEvA II začala selhávat, typicky kvůli nedostupnosti PEvA II nebo odmítnutým přihlašovacím údajům agenta; opakuje se po několika sekundách. -1, když poslední synchronizace uspěla nebo PEvA II není nastavená."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 3600 },
+      "source": { "metric": "transfagent_peva_failing_age_seconds" }
+    },
+    {
+      "key": "transfagent.db.last_success_age_seconds",
+      "name": {
+        "en": "Time since the last successful database check",
+        "cs": "Čas od poslední úspěšné kontroly databáze"
+      },
+      "description": {
+        "en": "Seconds since a connection from the pool last passed the database check, taken every 30 s. Grows while the database is unreachable or the pool has no free connection.",
+        "cs": "Počet sekund od chvíle, kdy spojení z poolu naposledy prošlo kontrolou databáze (každých 30 s). Roste, když je databáze nedostupná nebo v poolu není volné spojení."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 300 },
+      "source": { "metric": "transfagent_db_last_success_age_seconds" }
+    },
+    {
+      "key": "disk.free_bytes",
+      "name": {
+        "en": "Free space in the working directory",
+        "cs": "Volné místo v pracovním adresáři"
+      },
+      "description": {
+        "en": "Usable space on the disk of the working directory (aron.workDir), which holds the input, the accepted data and the DAOs. When it runs out, packages can no longer be received or moved and the queues stop.",
+        "cs": "Využitelné místo na disku pracovního adresáře (aron.workDir), kde jsou vstupní balíčky, přijatá data a DAO. Když dojde, nelze přijímat ani přesouvat balíčky a fronty se zastaví."
+      },
+      "unit": "bytes",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "below", "level": 10737418240 },
+      "source": { "metric": "disk_free_bytes" }
+    },
+    {
+      "key": "jvm.memory.usage_after_gc",
+      "name": {
+        "en": "Heap usage after GC",
+        "cs": "Zaplnění haldy po GC"
+      },
+      "description": {
+        "en": "Share of the old generation of the heap still used after the last garbage collection, 0 to 1. A value staying near 1 means the heap is too small or memory leaks; the agent will soon fail with OutOfMemoryError.",
+        "cs": "Podíl staré generace haldy, která zůstala obsazená po posledním úklidu paměti (GC), 0 až 1. Hodnota trvale blízko 1 znamená malou haldu nebo únik paměti; agentovi brzy hrozí OutOfMemoryError."
+      },
+      "unit": "ratio",
+      "type": "gauge",
+      "monitored": true,
+      "threshold": { "direction": "above", "level": 0.9 },
+      "source": {
+        "metric": "jvm_memory_usage_after_gc_percent",
+        "labels": { "area": "heap", "generation": "old" }
+      }
+    },
+    {
+      "key": "transfagent.core_queue.count",
+      "name": {
+        "en": "Items waiting for the ARON core",
+        "cs": "Položky čekající na odeslání do jádra ARON"
+      },
+      "description": {
+        "en": "Items in core_queue waiting to be sent to the ARON core, counted every 30 s. High after a large import; it matters only when it stops falling, which the progress age reports.",
+        "cs": "Položky ve frontě core_queue čekající na odeslání do jádra ARON, počítané každých 30 s. Po velkém importu je vysoký; důležité je jen to, zda přestal klesat, což hlásí čas od posledního posunu fronty."
+      },
+      "unit": "count",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_core_queue_count" }
+    },
+    {
+      "key": "transfagent.core_queue.failing_age_seconds",
+      "name": {
+        "en": "Duration of failing sending to the ARON core",
+        "cs": "Doba selhávání odesílání do jádra ARON"
+      },
+      "description": {
+        "en": "Seconds since sending core_queue to the ARON core began to fail; -1 when the last attempt succeeded.",
+        "cs": "Počet sekund od chvíle, kdy odesílání fronty core_queue do jádra ARON začalo selhávat; -1, když poslední pokus uspěl."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_core_queue_failing_age_seconds" }
+    },
+    {
+      "key": "transfagent.dao_send.count",
+      "name": {
+        "en": "DAOs waiting to be sent",
+        "cs": "DAO čekající na odeslání"
+      },
+      "description": {
+        "en": "Digital archival objects ready and not yet sent to the ARON core, counted every 30 s.",
+        "cs": "Digitální archivní objekty připravené a dosud neodeslané do jádra ARON, počítané každých 30 s."
+      },
+      "unit": "count",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_dao_send_count" }
+    },
+    {
+      "key": "transfagent.dao_send.failing_age_seconds",
+      "name": {
+        "en": "Duration of failing DAO sending",
+        "cs": "Doba selhávání odesílání DAO"
+      },
+      "description": {
+        "en": "Seconds since sending DAOs to the ARON core began to fail; -1 when the last attempt succeeded.",
+        "cs": "Počet sekund od chvíle, kdy odesílání DAO do jádra ARON začalo selhávat; -1, když poslední pokus uspěl."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_dao_send_failing_age_seconds" }
+    },
+    {
+      "key": "transfagent.transform.ready_count",
+      "name": {
+        "en": "Image transformations waiting",
+        "cs": "Čekající transformace obrázků"
+      },
+      "description": {
+        "en": "Transformations of images (tiles, thumbnails) waiting to be done, counted every 30 s.",
+        "cs": "Transformace obrázků (dlaždice, náhledy) čekající na provedení, počítané každých 30 s."
+      },
+      "unit": "count",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_transform_ready_count" }
+    },
+    {
+      "key": "transfagent.transform.failed_count",
+      "name": {
+        "en": "Failed image transformations",
+        "cs": "Neúspěšné transformace obrázků"
+      },
+      "description": {
+        "en": "Transformations that failed for good, typically files that are not images or are damaged; these images have no tiles or thumbnail in the portal. Counted every 30 s.",
+        "cs": "Transformace, které definitivně selhaly, typicky u souborů, které nejsou obrázky nebo jsou poškozené; tyto obrázky nemají na portálu dlaždice ani náhled. Počítané každých 30 s."
+      },
+      "unit": "count",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_transform_failed_count" }
+    },
+    {
+      "key": "transfagent.input.count",
+      "name": {
+        "en": "Packages waiting for the import",
+        "cs": "Balíčky čekající na import"
+      },
+      "description": {
+        "en": "Packages waiting in the input folders, counted every 30 s; -1 when the file import is switched off.",
+        "cs": "Balíčky čekající ve vstupních adresářích, počítané každých 30 s; -1, když je import souborů vypnutý."
+      },
+      "unit": "count",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_input_count" }
+    },
+    {
+      "key": "transfagent.command.count",
+      "name": {
+        "en": "Commands waiting",
+        "cs": "Čekající příkazy"
+      },
+      "description": {
+        "en": "Files waiting in input/commands, counted every 30 s.",
+        "cs": "Soubory čekající v adresáři input/commands, počítané každých 30 s."
+      },
+      "unit": "count",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_command_count" }
+    },
+    {
+      "key": "transfagent.import.last_success_age_seconds",
+      "name": {
+        "en": "Time since a package was last accepted",
+        "cs": "Čas od posledního přijatého balíčku"
+      },
+      "description": {
+        "en": "Seconds since a package was last accepted into the data folder; -1 when none has been since the agent started. Depends on how often packages are delivered.",
+        "cs": "Počet sekund od chvíle, kdy byl naposledy přijat balíček do adresáře data; -1, když od startu agenta žádný nebyl. Závisí na tom, jak často se balíčky dodávají."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_import_last_success_age_seconds" }
+    },
+    {
+      "key": "transfagent.peva.last_success_age_seconds",
+      "name": {
+        "en": "Time since the last PEvA II synchronization",
+        "cs": "Čas od poslední synchronizace s PEvA II"
+      },
+      "description": {
+        "en": "Seconds since the PEvA II synchronization last succeeded; -1 when none has since the agent started or PEvA II is not configured.",
+        "cs": "Počet sekund od poslední úspěšné synchronizace s PEvA II; -1, když od startu agenta žádná neproběhla nebo PEvA II není nastavená."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_peva_last_success_age_seconds" }
+    },
+    {
+      "key": "transfagent.worker.longest_running_item_seconds",
+      "name": {
+        "en": "Longest running item",
+        "cs": "Nejdéle zpracovávaná položka"
+      },
+      "description": {
+        "en": "Seconds the longest current item of any worker (sending, transformation, import, command, PEvA II synchronization) has been running; -1 when none runs. An item running longer than 30 minutes is logged once with the stack of its thread.",
+        "cs": "Počet sekund, po které běží nejdéle zpracovávaná položka kteréhokoli zpracování (odesílání, transformace, import, příkaz, synchronizace s PEvA II); -1, když žádná neběží. Položka běžící déle než 30 minut se jednou zapíše do logu i se stavem zásobníku jejího vlákna."
+      },
+      "unit": "s",
+      "type": "gauge",
+      "monitored": false,
+      "source": { "metric": "transfagent_worker_longest_running_item_seconds" }
+    }
+  ]
+}

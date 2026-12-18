@@ -17,6 +17,9 @@ import com.lightcomp.ft.core.send.items.DirReader;
 import cz.aron.transfagent.config.ConfigAronCore;
 import cz.aron.transfagent.config.ConfigDao;
 import cz.aron.transfagent.domain.DaoState;
+import cz.aron.transfagent.monitoring.Worker;
+import cz.aron.transfagent.monitoring.WorkerActivity;
+import cz.aron.transfagent.monitoring.WorkerMonitor;
 import cz.aron.transfagent.repository.DaoRepository;
 
 @Service
@@ -32,26 +35,39 @@ public class DaoSendService implements SmartLifecycle {
 	
 	private final ConfigDao configDao;
 
+	private final WorkerMonitor workerMonitor;
+
+	private final WorkerActivity activity;
+
 	private ThreadStatus status;
 	
 	private Client client = null;
 
 	public DaoSendService(StorageService storageService, DaoRepository daoFileRepository,
-			ConfigAronCore configAronCore, ConfigDao configDao) {
+			ConfigAronCore configAronCore, ConfigDao configDao, WorkerMonitor workerMonitor) {
 		this.storageService = storageService;
 		this.daoRepository = daoFileRepository;
 		this.configAronCore = configAronCore;
 		this.configDao = configDao;
+		this.workerMonitor = workerMonitor;
+		this.activity = workerMonitor.activity(Worker.DAO_SEND);
 	}
 
 	private void uploadDaos() {
 		var ids = daoRepository.findTopByStateAndTransferredOrderById(DaoState.READY, false, PageRequest.of(0, 1000));
-		if (!ids.isEmpty()) {
+		if (ids.isEmpty()) {
+			// nothing to send
+			activity.progress();
+		} else {
 			createClient();
 			try {
 				while (!ids.isEmpty()) {
 					for (var id : ids) {
-						uploadDao(id);
+						try (var work = activity.item("dao_id=" + id)) {
+							uploadDao(id);
+						}
+						activity.progress();
+						activity.succeeded();
 						if (status != ThreadStatus.RUNNING) {
 							return;
 						}
@@ -123,10 +139,13 @@ public class DaoSendService implements SmartLifecycle {
 	}
 
     public void run() {
+        activity.started();
         while (status == ThreadStatus.RUNNING) {
             try {
                 uploadDaos();
-            } catch (Exception e) {
+            } catch (Throwable e) {
+                // Throwable: an Error must not end the sender without a trace
+                activity.failed();
                 log.error("Error in sending dao. ", e);
             }
             try {
@@ -134,9 +153,11 @@ public class DaoSendService implements SmartLifecycle {
             } catch (InterruptedException e1) {
                 Thread.currentThread().interrupt();
                 log.error("Dao send service, thread interrupted", e1);
+                activity.stopped();
                 return;
             }
         }
+        activity.stopped();
         status = ThreadStatus.STOPPED;
     }
 
@@ -149,9 +170,7 @@ public class DaoSendService implements SmartLifecycle {
         }
         log.info("Starting dao send service.");
         status = ThreadStatus.RUNNING;
-        new Thread(() -> {
-            run();
-        }).start();
+        workerMonitor.newThread(Worker.DAO_SEND, this::run).start();
     }
 
 	@Override

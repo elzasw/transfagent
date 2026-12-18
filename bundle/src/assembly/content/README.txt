@@ -15,6 +15,8 @@ Contents of this bundle
                                     administration web UI in one executable
                                     jar with an embedded web server
   config/transfagent.yml.template   annotated configuration template
+  csc-metrics.json                  metrics profile for the CSC monitoring
+                                    (see Monitoring below)
   README.txt                        this file
   LICENSE.txt                       license terms
 
@@ -76,6 +78,10 @@ Installation
      http://localhost:8088/ws/ApuTransformManager?wsdl
      http://localhost:8088/
 
+   and, on the agent's host only, its health:
+
+     curl http://127.0.0.1:8089/actuator/health/readiness
+
    Then configure automatic startup as a service, for example a systemd unit
    /etc/systemd/system/transfagent.service:
 
@@ -104,6 +110,69 @@ The SOAP interface /ws/* on port 8088 is called by the ARON core and needs no
 login. Keep the port on an internal network; never publish it to the internet
 through a reverse proxy. The same applies to the internal interfaces of the
 portal the agent calls (/cxf/* of the ARON core).
+
+The monitoring endpoints listen on a port of their own, 8089, bound to
+127.0.0.1: they need no login and are reachable from the agent's host only.
+
+
+Monitoring
+----------
+
+The agent reports its health and metrics for the deployment scripts and for
+CSC, as ARON 2 does:
+
+  http://127.0.0.1:8089/actuator/health/readiness
+      UP when the agent has started, its database answers and its working
+      directory has free space (HTTP 200; 503 otherwise)
+  http://127.0.0.1:8089/actuator/prometheus
+      metrics in the Prometheus format; csc-metrics.json says which of them
+      CSC reads, what they mean and when it alerts
+
+The port is server.port + 1, or the next free one up to server.port + 10;
+management.server.port sets it (-1 switches the endpoints off). The systems
+the agent feeds and reads (ARON core, ELZA, PEvA II, external transformers)
+are not part of the health: their outage shows as a stuck queue.
+
+Each queue of the agent is worked by a thread of its own. Its "progress age"
+is the time since it last finished an item or found nothing to do, so it
+grows only while the queue is stuck. When CSC alerts:
+
+  transfagent.core_queue.progress_age_seconds
+      The first item of core_queue keeps failing (items are sent in order) or
+      the ARON core does not answer. The log shows "Error in sending data";
+      the item and its error:
+        SELECT core_queue_id, apusource_id, error_message
+          FROM core_queue ORDER BY core_queue_id LIMIT 1;
+  transfagent.dao_send.progress_age_seconds
+      Sending a DAO keeps failing ("Error in sending dao", "transfer to
+      server failed") or a transfer hangs.
+  transfagent.transform.progress_age_seconds
+      Image transformations do not finish: the external transformers
+      (externaltransformers) do not answer, or "Fail to transform" repeats.
+  transfagent.input.oldest_age_seconds
+      A package waits in input/: the import is stuck, paused because the DAO
+      queue is full, or leaves a package it cannot process ("Error in import
+      file").
+  transfagent.import.failing_age_seconds
+      Every delivered package ends in error/; the reason is in the .err file
+      next to it and in the log.
+  transfagent.command.oldest_age_seconds
+      A file in input/commands is not processed: no command processor knows
+      its name, or its processing keeps failing.
+  transfagent.peva.progress_age_seconds, transfagent.peva.failing_age_seconds
+      The PEvA II synchronization fails or hangs: PEvA II unavailable, or
+      rejected credentials.
+  transfagent.db.last_success_age_seconds
+      The database does not answer or the connection pool is exhausted.
+  disk.free_bytes, jvm.memory.usage_after_gc
+      Free space in the working directory; Java heap still full after GC
+      (raise -Xmx).
+
+The log also says where a queue is stuck. A thread working on one item for
+longer than 30 minutes (monitoring.stuck-threshold-seconds) is logged once as
+a WARN "appears STUCK" with the item and the thread's stack. A queue thread
+that has ended is logged once as an ERROR "has ended without a stop
+request"; that queue is not worked until the agent is restarted.
 
 
 Upgrading

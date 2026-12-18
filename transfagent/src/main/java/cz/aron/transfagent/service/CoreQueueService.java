@@ -37,6 +37,9 @@ import cz.aron.transfagent.peva.ImportPevaGeo;
 import cz.aron.transfagent.peva.ImportPevaOriginator;
 import cz.aron.transfagent.repository.ApuSourceRepository;
 import cz.aron.transfagent.repository.ArchivalEntityRepository;
+import cz.aron.transfagent.monitoring.Worker;
+import cz.aron.transfagent.monitoring.WorkerActivity;
+import cz.aron.transfagent.monitoring.WorkerMonitor;
 import cz.aron.transfagent.repository.AttachmentRepository;
 import cz.aron.transfagent.repository.CoreQueueRepository;
 import cz.aron.transfagent.service.client.CoreAronClient;
@@ -66,6 +69,10 @@ public class CoreQueueService implements SmartLifecycle {
 
     private final List<PostSentNotify> postSentNotifies;
 
+    private final WorkerMonitor workerMonitor;
+
+    private final WorkerActivity activity;
+
     private ThreadStatus status;
 
     private Client client = null;
@@ -88,7 +95,7 @@ public class CoreQueueService implements SmartLifecycle {
 	public CoreQueueService(CoreQueueRepository coreQueueRepository, AttachmentRepository attachmentRepository,
 			ApuSourceRepository apuSourceRepository, ConfigAronCore configAronCore, CoreAronClient coreAronClient,
 			StorageService storageService, TransactionTemplate tt, ArchivalEntityRepository archivalEntityRepository,
-			ObjectMapper objectMapper, List<PostSentNotify> postSentNotifies) {
+			ObjectMapper objectMapper, List<PostSentNotify> postSentNotifies, WorkerMonitor workerMonitor) {
 		this.coreQueueRepository = coreQueueRepository;
 		this.attachmentRepository = attachmentRepository;
 		this.apuSourceRepository = apuSourceRepository;
@@ -99,6 +106,8 @@ public class CoreQueueService implements SmartLifecycle {
 		this.archivalEntityRepository = archivalEntityRepository;
 		this.objectMapper = objectMapper;
 		this.postSentNotifies = postSentNotifies;
+		this.workerMonitor = workerMonitor;
+		this.activity = workerMonitor.activity(Worker.CORE_QUEUE);
     }
 
     /**
@@ -110,17 +119,23 @@ public class CoreQueueService implements SmartLifecycle {
 			var events = coreQueueRepository.findFirst1000ByOrderById();
 			if (events.isEmpty()) {
 				// nothing to send
+				activity.progress();
 				return;
 			}
 
 			try {
 				createClient();
 				for (var item : events) {
-					uploadOrDeleteData(item);
-					tt.executeWithoutResult(t->{
-						coreQueueRepository.deleteById(item.getId());
-						apuSourceRepository.setLastSent(item.getApuSource().getId(), item.getId());
-					});
+					try (var work = activity.item("core_queue_id=" + item.getId() + ", apusrc="
+							+ item.getApuSource().getUuid())) {
+						uploadOrDeleteData(item);
+						tt.executeWithoutResult(t->{
+							coreQueueRepository.deleteById(item.getId());
+							apuSourceRepository.setLastSent(item.getApuSource().getId(), item.getId());
+						});
+					}
+					activity.progress();
+					activity.succeeded();
 					if (item.getContext()!=null) {
 						processContext(item);
 					}
@@ -317,20 +332,29 @@ public class CoreQueueService implements SmartLifecycle {
     }
 
     public void run() {
+        activity.started();
         while (status == ThreadStatus.RUNNING) {
             try {
                 sendData();
                 Thread.sleep(5000);
-            } catch (Exception e) {
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                activity.stopped();
+                return;
+            } catch (Throwable e) {
+                // Throwable: an Error must not end the sender without a trace
+                activity.failed();
                 log.error("Error in sending data. ", e);
                 try {
                     Thread.sleep(5000);
                 } catch (InterruptedException e1) {
                     Thread.currentThread().interrupt();
+                    activity.stopped();
                     return;
                 }
             }
         }
+        activity.stopped();
         status = ThreadStatus.STOPPED;
     }
 
@@ -342,9 +366,7 @@ public class CoreQueueService implements SmartLifecycle {
             return;
         }
         status = ThreadStatus.RUNNING;
-        new Thread(() -> {
-            run();
-        }).start();
+        workerMonitor.newThread(Worker.CORE_QUEUE, this::run).start();
     }
 
     @Override
