@@ -420,6 +420,13 @@
 				<groupId>org.apache.cxf</groupId>
 				<artifactId>cxf-codegen-plugin</artifactId>
 				<version>${cxf.version}</version>
+				<configuration>
+					<!-- The plugin runs wsdl2java in a forked JVM (always, on Java 9+),
+					     where logback finds no configuration and logs at DEBUG: over
+					     1 MB of CXF tool output in every build log. The tests' INFO
+					     configuration quiets it. -->
+					<additionalJvmArgs>-Dlogback.configurationFile=${project.basedir}/src/test/resources/logback-test.xml</additionalJvmArgs>
+				</configuration>
 				<executions>
 					<execution>
 						<id>generate-sources</id>

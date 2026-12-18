@@ -93,10 +93,11 @@
                         <tagNameFormat>transfagent-@{project.version}</tagNameFormat>
                     </configuration>
                 </plugin>
-                <!-- Only the bundle module is published (it overrides this): the
-                     released artifact is the zip with the executable jar, the
-                     configuration template and the readme, not the module jars,
-                     which nothing outside this build consumes. -->
+                <!-- No module is published unless it overrides this. A release
+                     publishes the bundle (the zip with the executable jar, the
+                     configuration template and the readme) and this parent pom,
+                     not the module jars, which nothing outside this build
+                     consumes. -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-deploy-plugin</artifactId>
@@ -106,6 +107,19 @@
                 </plugin>
             </plugins>
         </pluginManagement>
+        <plugins>
+            <!-- This parent pom itself is published: the bundle's pom names it as
+                 its parent, and Maven cannot read the bundle's descriptor
+                 without it. inherited=false keeps the modules skipped. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-deploy-plugin</artifactId>
+                <inherited>false</inherited>
+                <configuration>
+                    <skip>false</skip>
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
 
     <!--
