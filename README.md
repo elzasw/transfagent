@@ -99,10 +99,11 @@ the bundle includes.
 
 ## History
 
-Until 2026 TransfAgent was developed in the ARON repository, in its `src/`
-folder. Its history up to ARON commit `a4ff83d0` was carried over with
-git filter-repo. Issue numbers in commit messages (`ArchivOn 6642`, `#9735`)
-refer to Lightcomp's internal issue tracker.
+Until December 2026 TransfAgent was developed in the ARON repository, in its
+`src/` folder, with its documentation in ARON's `doc/`. Their history up to
+ARON commit `cee1c7c9` was carried over with git filter-repo, and ARON dropped
+its copy in commit `6dad5a2c`. Issue numbers in commit messages
+(`ArchivOn 6642`, `#9735`) refer to Lightcomp's internal issue tracker.
 
 ## License
 
