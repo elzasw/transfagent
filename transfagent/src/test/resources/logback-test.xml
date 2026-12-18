@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  INFO logging for the tests and for the wsdl2java code generation (the
+  cxf-codegen-plugin passes this file to its forked JVM). Without it, both fall
+  back to logback's default configuration, which logs everything at DEBUG: CXF
+  alone prints megabytes, enough to push a release job's log over GitLab's
+  4 MB limit. Plain logback on purpose, so it also loads where Spring Boot is
+  not on the classpath. Spring Boot tests read it too and then apply
+  logging.level from application.yml on top.
+-->
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

@@ -18,11 +18,14 @@
 
     <dependencies>
         <!-- The executable fat jar. Transitive dependencies are excluded in the
-             assembly descriptor: they are inside the jar already. -->
+             assembly descriptor: they are inside the jar already. Optional, so
+             a build that depends on the published zip does not look for this
+             jar, which is not published: it is inside the zip. -->
         <dependency>
             <groupId>com.lightcomp</groupId>
             <artifactId>transfagent</artifactId>
             <version>${project.version}</version>
+            <optional>true</optional>
         </dependency>
     </dependencies>
 
