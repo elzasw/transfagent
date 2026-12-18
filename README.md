@@ -40,7 +40,9 @@ The build also assembles the release bundle
 `bundle/target/transfagent-<version>.zip`: `transfagent.jar`, the annotated
 configuration template `config/transfagent.yml.template` and an installation
 `README.txt` (from `bundle/src/assembly/content`). A release publishes this zip
-only.
+as `com.lightcomp:transfagent-bundle`, together with the parent pom
+`com.lightcomp:transfagent-parent` that the zip's pom refers to; the module jars
+are not published.
 
 ### OpenJPEG
 
