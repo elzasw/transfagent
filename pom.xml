@@ -77,6 +77,8 @@
         <module>aron-common</module>
         <module>transfagent-ui</module>
         <module>transfagent</module>
+        <!-- last: zips the transfagent jar into the release bundle -->
+        <module>bundle</module>
     </modules>
 
     <build>
@@ -91,9 +93,10 @@
                         <tagNameFormat>transfagent-@{project.version}</tagNameFormat>
                     </configuration>
                 </plugin>
-                <!-- Only the transfagent module is published (it overrides this):
-                     the released artifact is the executable jar, not the internal
-                     modules, which nothing outside this build consumes. -->
+                <!-- Only the bundle module is published (it overrides this): the
+                     released artifact is the zip with the executable jar, the
+                     configuration template and the readme, not the module jars,
+                     which nothing outside this build consumes. -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-deploy-plugin</artifactId>

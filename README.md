@@ -36,6 +36,12 @@ installed:
 mvn install -Drelease
 ```
 
+The build also assembles the release bundle
+`bundle/target/transfagent-<version>.zip`: `transfagent.jar`, the annotated
+configuration template `config/transfagent.yml.template` and an installation
+`README.txt` (from `bundle/src/assembly/content`). A release publishes this zip
+only.
+
 ### OpenJPEG
 
 `javax.imageio.ImageIO` is used to read and transform images, and

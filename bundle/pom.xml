@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <artifactId>transfagent-parent</artifactId>
+        <groupId>com.lightcomp</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>transfagent-bundle</artifactId>
+    <packaging>pom</packaging>
+    <name>Transfagent bundle</name>
+    <description>Assembles target/transfagent-&lt;version&gt;.zip - the executable jar,
+        the configuration template and an installation readme. The only artifact a
+        release publishes; packaging is pom so the zip is the module's own artifact
+        (the aron2, Elza and CAM pattern).</description>
+
+    <dependencies>
+        <!-- The executable fat jar. Transitive dependencies are excluded in the
+             assembly descriptor: they are inside the jar already. -->
+        <dependency>
+            <groupId>com.lightcomp</groupId>
+            <artifactId>transfagent</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- target/transfagent-<version>.zip, the name a person downloads. The
+             coordinates in the repository stay transfagent-bundle-<version>.zip. -->
+        <finalName>transfagent-${project.version}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>bundle</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>single</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <descriptors>
+                        <descriptor>src/assembly/bundle.xml</descriptor>
+                    </descriptors>
+                    <!-- Without this the zip would be an attachment with a classifier;
+                         with it the zip is the artifact of this pom-packaged module. -->
+                    <appendAssemblyId>false</appendAssemblyId>
+                </configuration>
+            </plugin>
+            <!-- The parent skips deployment for every module; the bundle is what a
+                 release publishes. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-deploy-plugin</artifactId>
+                <configuration>
+                    <skip>false</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

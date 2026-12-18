@@ -305,15 +305,6 @@
 
 	<build>
 		<plugins>
-			<!-- The one published artifact: the executable jar (the parent skips
-			     deployment of every other module). -->
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-deploy-plugin</artifactId>
-				<configuration>
-					<skip>false</skip>
-				</configuration>
-			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
