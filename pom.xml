@@ -1,6 +1,7 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
@@ -11,19 +12,111 @@
     </parent>
 
     <groupId>cz.aron</groupId>
-    <artifactId>aron</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <artifactId>transfagent-parent</artifactId>
+    <!--
+      The version line lives on a release branch (release-1.x for 1.x) and moves
+      only there; on the development branches (1.x, main) this stays a placeholder
+      that is never released, so merging them into a release branch never
+      conflicts on it. See README, "Versions and branches".
+    -->
+    <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>Aron</name>
-    <url>http://aron.bitbucket.org</url>
+    <name>TransfAgent</name>
+    <description>Transformation agent for ARON (ARchive ONline)</description>
+
+    <!--
+      Project identity. Declared rather than inherited: spring-boot-starter-parent
+      supplies a url, licenses and developers of its own. The url is the public
+      mirror on GitHub.
+    -->
+    <url>https://github.com/elzasw/transfagent</url>
+    <organization>
+        <name>LightComp v.o.s.</name>
+        <url>https://www.lightcomp.cz</url>
+    </organization>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>Petr Pytelka</name>
+            <organization>LightComp v.o.s.</organization>
+            <organizationUrl>https://www.lightcomp.cz</organizationUrl>
+            <roles>
+                <role>architect</role>
+                <role>developer</role>
+            </roles>
+        </developer>
+        <developer>
+            <name>Karel Žáček</name>
+            <organization>LightComp v.o.s.</organization>
+            <organizationUrl>https://www.lightcomp.cz</organizationUrl>
+            <roles>
+                <role>developer</role>
+            </roles>
+        </developer>
+    </developers>
+
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <gpg.skip>true</gpg.skip>
         <maven.javadoc.skip>true</maven.javadoc.skip>
+        <maven-release-plugin.version>3.1.1</maven-release-plugin.version>
+        <!-- Git URL for maven-release-plugin, deliberately empty here: this
+             repository is publicly mirrored, so the internal Git host is supplied
+             by the release pipeline (-Dtransfagent.scm.url=...). Without it a
+             release stops with "Missing required setting: scm connection". -->
+        <transfagent.scm.url/>
     </properties>
+
     <modules>
         <module>aron-common</module>
         <module>transfagent-ui</module>
         <module>transfagent</module>
     </modules>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-release-plugin</artifactId>
+                    <version>${maven-release-plugin.version}</version>
+                    <configuration>
+                        <autoVersionSubmodules>true</autoVersionSubmodules>
+                        <tagNameFormat>transfagent-@{project.version}</tagNameFormat>
+                    </configuration>
+                </plugin>
+                <!-- Only the transfagent module is published (it overrides this):
+                     the released artifact is the executable jar, not the internal
+                     modules, which nothing outside this build consumes. -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-deploy-plugin</artifactId>
+                    <configuration>
+                        <skip>true</skip>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+    <!--
+      Consumed by maven-release-plugin only; the URL itself comes from the release
+      pipeline (transfagent.scm.url above), which keeps the internal Git host out
+      of this publicly mirrored repository. The release repository is supplied the
+      same way (-DaltDeploymentRepository), hence no distributionManagement here.
+    -->
+    <scm child.scm.connection.inherit.append.path="false"
+         child.scm.developerConnection.inherit.append.path="false"
+         child.scm.url.inherit.append.path="false">
+        <connection>${transfagent.scm.url}</connection>
+        <developerConnection>${transfagent.scm.url}</developerConnection>
+        <url>https://github.com/elzasw/transfagent</url>
+        <tag>HEAD</tag>
+    </scm>
 </project>

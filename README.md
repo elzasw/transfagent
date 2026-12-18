@@ -28,6 +28,14 @@ requests archival publication units (APUs).
 mvn install
 ```
 
+To include the web UI (`transfagent-ui`) in the jar, build with `-Drelease`.
+This runs `npm` in `transfagent-ui/frontend`, so Node.js and npm must be
+installed:
+
+```
+mvn install -Drelease
+```
+
 ### OpenJPEG
 
 `javax.imageio.ImageIO` is used to read and transform images, and
@@ -48,6 +56,19 @@ mvn install
 
 To run the tests in Eclipse, set the environment variable `PATH` in the run
 configuration to `<openjpeg>\bin;${env_var:PATH}`.
+
+## Versions and branches
+
+| Branch | Version in the poms | Purpose |
+|---|---|---|
+| `main` | `2.0-SNAPSHOT` | development of the next major version, 2.x |
+| `1.x` | `1.0-SNAPSHOT` | development of the stable version, 1.x |
+| `release-1.x` | `1.0.<n>-SNAPSHOT` | releases of 1.x |
+
+The development branches keep a fixed placeholder version. Only a release
+branch changes its version: changes are merged from `1.x` into `release-1.x`,
+and each release, made with maven-release-plugin, is tagged
+`transfagent-<version>` and moves the branch to the next snapshot version.
 
 ## Documentation
 

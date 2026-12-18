@@ -4,12 +4,11 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<artifactId>aron</artifactId>
+		<artifactId>transfagent-parent</artifactId>
 		<groupId>cz.aron</groupId>
-		<version>0.0.1-SNAPSHOT</version>
+		<version>1.0-SNAPSHOT</version>
 	</parent>
 	<artifactId>transfagent</artifactId>
-	<version>0.0.59</version>
 	<name>Transformation agent</name>
 	<description>Transformation agent for ArchivOnline</description>
 
@@ -87,7 +86,7 @@
 		<dependency>
 			<groupId>cz.aron</groupId>
 			<artifactId>aron-common</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
+			<version>${project.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.commons</groupId>
@@ -306,6 +305,15 @@
 
 	<build>
 		<plugins>
+			<!-- The one published artifact: the executable jar (the parent skips
+			     deployment of every other module). -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-deploy-plugin</artifactId>
+				<configuration>
+					<skip>false</skip>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
