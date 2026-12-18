@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
-         child.project.url.inherit.append.path="false">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" child.project.url.inherit.append.path="false">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>2.3.4.RELEASE</version>
-        <relativePath/> <!-- lookup parent from repository -->
+        <relativePath /> <!-- lookup parent from repository -->
     </parent>
 
     <groupId>com.lightcomp</groupId>
@@ -19,7 +17,7 @@
       that is never released, so merging them into a release branch never
       conflicts on it. See README, "Versions and branches".
     -->
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <packaging>pom</packaging>
     <name>TransfAgent</name>
     <description>Transformation agent for ARON (ARchive ONline)</description>
@@ -70,7 +68,7 @@
              repository is publicly mirrored, so the internal Git host is supplied
              by the release pipeline (-Dtransfagent.scm.url=...). Without it a
              release stops with "Missing required setting: scm connection". -->
-        <transfagent.scm.url/>
+        <transfagent.scm.url />
     </properties>
 
     <modules>
@@ -114,12 +112,10 @@
       of this publicly mirrored repository. The release repository is supplied the
       same way (-DaltDeploymentRepository), hence no distributionManagement here.
     -->
-    <scm child.scm.connection.inherit.append.path="false"
-         child.scm.developerConnection.inherit.append.path="false"
-         child.scm.url.inherit.append.path="false">
+    <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false" child.scm.url.inherit.append.path="false">
         <connection>${transfagent.scm.url}</connection>
         <developerConnection>${transfagent.scm.url}</developerConnection>
         <url>https://github.com/elzasw/transfagent</url>
-        <tag>HEAD</tag>
+        <tag>transfagent-1.0.0</tag>
     </scm>
 </project>
