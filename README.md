@@ -38,8 +38,9 @@ mvn install -Drelease
 
 The build also assembles the release bundle
 `bundle/target/transfagent-<version>.zip`: `transfagent.jar`, the annotated
-configuration template `config/transfagent.yml.template` and an installation
-`README.txt` (from `bundle/src/assembly/content`). A release publishes this zip
+configuration template `config/transfagent.yml.template`, an installation
+`README.txt` (from `bundle/src/assembly/content`) and the HTML documentation in
+`doc/`, if it has been built (see *Documentation*). A release publishes this zip
 as `com.lightcomp:transfagent-bundle`, together with the parent pom
 `com.lightcomp:transfagent-parent` that the zip's pom refers to; the module jars
 are not published.
@@ -80,7 +81,21 @@ and each release, made with maven-release-plugin, is tagged
 
 ## Documentation
 
-[Documentation in Czech](https://docs.lightcomp.cz/aron)
+The administrator documentation (in Czech) is published as part of the ARON
+documentation at https://docs.lightcomp.cz/aron/transfagent/:
+
+- [1.x](https://docs.lightcomp.cz/aron/transfagent/1.x/): the released version
+  (branch `release-1.x`)
+- [next](https://docs.lightcomp.cz/aron/transfagent/next/): the next major
+  version in development (branch `main`)
+
+Each release bundle carries the documentation of its own version in `doc/`.
+
+The sources are in [`doc/`](doc/) (Sphinx, reStructuredText). Build them with
+`make html` in `doc/`, which needs Sphinx with `sphinx_rtd_theme` and
+`sphinxcontrib-plantuml`, or on Windows with `doc\build-docker.bat`, which
+builds in the Docker image the CI uses. The output, `doc/build/html`, is what
+the bundle includes.
 
 ## History
 
